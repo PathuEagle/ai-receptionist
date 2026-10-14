@@ -21,7 +21,7 @@ const PLANS: Record<string, { name: string; amount: number; description: string 
 
 export async function POST(req: Request) {
   try {
-    const { planId, businessId, customerEmail } = await req.json();
+    const { planId, userId, customerEmail } = await req.json();
 
     const selectedPlan = PLANS[planId];
     if (!selectedPlan) {
@@ -51,14 +51,16 @@ export async function POST(req: Request) {
         },
       ],
       metadata: {
-        businessId: businessId || 'default-business',
+        userId: userId || '', // Passed to webhook for Supabase account mapping
         planId: planId,
+        tier: planId,
       },
       subscription_data: {
         trial_period_days: 14,
         metadata: {
-          businessId: businessId || 'default-business',
+          userId: userId || '',
           planId: planId,
+          tier: planId,
         },
       },
       success_url: `${appUrl}/dashboard?payment=success&plan=${planId}`,

@@ -100,7 +100,6 @@ export default function PricingPage() {
   const handleSubscribe = async (planId: string) => {
     setErrorMessage(null);
 
-    // Enforce cancellation before switching/upgrading active plans
     if (isActiveSub && currentTier !== 'free' && currentTier !== planId) {
       setErrorMessage(`You are currently subscribed to the ${currentTier.toUpperCase()} tier. Please cancel your active subscription before switching or upgrading plans.`);
       return;
@@ -113,12 +112,21 @@ export default function PricingPage() {
 
     setLoadingPlan(planId);
     try {
+      // Grab authenticated user so we pass actual user metadata to checkout
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) {
+        setErrorMessage('You must be logged in to select a plan.');
+        setLoadingPlan(null);
+        return;
+      }
+
       const res = await fetch('/api/stripe/checkout', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           planId,
-          businessId: 'demo-contractor-001',
+          userId: user.id,
+          customerEmail: user.email,
         }),
       });
 
@@ -157,11 +165,9 @@ export default function PricingPage() {
 
   return (
     <div className="min-h-screen bg-[#0B1120] text-slate-200 font-sans p-6 md:p-12 relative overflow-hidden pb-32">
-      {/* Background Gradients */}
       <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[700px] h-[350px] bg-gradient-to-b from-cyan-500/10 via-blue-600/5 to-transparent blur-3xl pointer-events-none" />
 
       <div className="max-w-6xl mx-auto relative z-10">
-        {/* Header navigation */}
         <div className="flex items-center justify-between pb-8">
           <a
             href="/dashboard"
@@ -175,7 +181,6 @@ export default function PricingPage() {
           </div>
         </div>
 
-        {/* Hero Section */}
         <div className="text-center max-w-2xl mx-auto mb-16">
           <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-cyan-950/60 border border-cyan-800/40 text-cyan-400 text-xs font-semibold uppercase tracking-wider mb-4">
             <Sparkles className="w-3.5 h-3.5" /> High-ROI Trade Infrastructure
@@ -188,7 +193,6 @@ export default function PricingPage() {
           </p>
         </div>
 
-        {/* Error / Active Sub Warning Banner */}
         {errorMessage && (
           <div className="max-w-xl mx-auto mb-10 bg-rose-500/10 border border-rose-500/20 p-5 rounded-2xl flex items-start gap-3 text-rose-300 text-sm shadow-xl">
             <AlertCircle className="w-5 h-5 shrink-0 text-rose-400 mt-0.5" />
@@ -207,7 +211,6 @@ export default function PricingPage() {
           </div>
         )}
 
-        {/* Pricing Tiers Grid */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
           {PRICING_TIERS.map((tier) => {
             const isCurrentPlan = currentTier === tier.id && isActiveSub;
@@ -286,79 +289,22 @@ export default function PricingPage() {
           })}
         </div>
 
-        {/* Competitive Analysis Vertical Matrix */}
-        <div className="mt-32">
-          <div className="text-center mb-12">
-            <h2 className="text-3xl md:text-4xl font-black text-white tracking-tight mb-4">The Pathu.Ai Competitive Advantage</h2>
-            <p className="text-slate-400 text-sm max-w-xl mx-auto">See how our purpose-built AI infrastructure compares to the overpriced retainers charged by traditional home service marketing agencies.</p>
-          </div>
-
-          <div className="bg-[#0F172A] border border-slate-800 rounded-3xl overflow-hidden shadow-xl">
-            <div className="grid grid-cols-3 bg-slate-900/80 border-b border-slate-800 p-6 md:p-8">
-              <div className="text-sm font-bold text-slate-400 uppercase tracking-widest">Platform Feature</div>
-              <div className="text-sm md:text-base font-black text-cyan-400 uppercase tracking-widest text-center flex items-center justify-center gap-2">
-                <span className="w-6 h-6 rounded-md bg-gradient-to-br from-blue-500 to-cyan-500 flex items-center justify-center text-white text-xs">P</span>
-                Pathu.Ai
-              </div>
-              <div className="text-sm md:text-base font-bold text-slate-500 uppercase tracking-widest text-center">Traditional Agencies</div>
-            </div>
-
-            <div className="divide-y divide-slate-800/60">
-              <div className="grid grid-cols-3 p-6 md:p-8 items-center hover:bg-slate-800/20 transition-colors">
-                <div className="text-white font-medium text-sm md:text-base">Missed Call Text-Back</div>
-                <div className="flex justify-center"><CheckCircle className="w-6 h-6 text-emerald-500" /></div>
-                <div className="text-center text-slate-400 font-mono text-sm">$500/mo add-on</div>
-              </div>
-              
-              <div className="grid grid-cols-3 p-6 md:p-8 items-center bg-slate-900/20 hover:bg-slate-800/20 transition-colors">
-                <div className="text-white font-medium text-sm md:text-base">Multi-Language AI Triage <span className="block text-xs text-slate-500 mt-1">Native Spanish/English translation</span></div>
-                <div className="flex justify-center"><CheckCircle className="w-6 h-6 text-emerald-500" /></div>
-                <div className="flex justify-center"><XCircle className="w-6 h-6 text-rose-500/30" /></div>
-              </div>
-
-              <div className="grid grid-cols-3 p-6 md:p-8 items-center hover:bg-slate-800/20 transition-colors">
-                <div className="text-white font-medium text-sm md:text-base">Emergency Sentiment Tagging <span className="block text-xs text-slate-500 mt-1">Instantly flags hostile or urgent leads</span></div>
-                <div className="flex justify-center"><CheckCircle className="w-6 h-6 text-emerald-500" /></div>
-                <div className="flex justify-center"><XCircle className="w-6 h-6 text-rose-500/30" /></div>
-              </div>
-
-              <div className="grid grid-cols-3 p-6 md:p-8 items-center bg-slate-900/20 hover:bg-slate-800/20 transition-colors">
-                <div className="text-white font-medium text-sm md:text-base">Estimate Follow-Up Sequences <span className="block text-xs text-slate-500 mt-1">Automated day 2, 5, and 10 touchpoints</span></div>
-                <div className="flex justify-center"><CheckCircle className="w-6 h-6 text-emerald-500" /></div>
-                <div className="text-center text-slate-400 font-mono text-sm">$700/mo add-on</div>
-              </div>
-
-              <div className="grid grid-cols-3 p-6 md:p-8 items-center hover:bg-slate-800/20 transition-colors">
-                <div className="text-white font-medium text-sm md:text-base">Automated Social Media Generator <span className="block text-xs text-slate-500 mt-1">Turn job notes into SEO posts</span></div>
-                <div className="flex justify-center"><CheckCircle className="w-6 h-6 text-emerald-500" /></div>
-                <div className="flex justify-center"><XCircle className="w-6 h-6 text-rose-500/30" /></div>
-              </div>
-
-              <div className="grid grid-cols-3 p-6 md:p-8 items-center bg-slate-900/40">
-                <div className="text-white font-bold bg-cyan-950/40 border border-cyan-900/50 inline-block px-4 py-2 rounded-xl text-sm">Full Command Center Setup</div>
-                <div className="text-center text-cyan-400 font-black text-xl">$497/mo Total</div>
-                <div className="text-center text-rose-400 font-bold text-lg line-through opacity-70">$3,000+/mo Total</div>
-              </div>
-            </div>
-          </div>
-        </div>
-
         {/* Trust Badges */}
         <div className="mt-20 grid grid-cols-1 md:grid-cols-3 gap-6 text-center pt-16 border-t border-slate-800/60">
           <div className="p-6 rounded-2xl bg-[#0F172A]/40 border border-slate-800/60">
             <ShieldCheck className="w-6 h-6 text-cyan-400 mx-auto mb-3" />
             <h4 className="text-sm font-bold text-white">Bank-Grade Encryption</h4>
-            <p className="text-xs text-slate-400 mt-2 leading-relaxed">Processed securely through Stripe. Your data and client lists are never shared. Cancel anytime in 1 click.</p>
+            <p className="text-xs text-slate-400 mt-2 leading-relaxed">Processed securely through Stripe. Your data and client lists are never shared.</p>
           </div>
           <div className="p-6 rounded-2xl bg-[#0F172A]/40 border border-slate-800/60">
             <PhoneCall className="w-6 h-6 text-amber-400 mx-auto mb-3" />
             <h4 className="text-sm font-bold text-white">No Hardware Required</h4>
-            <p className="text-xs text-slate-400 mt-2 leading-relaxed">Runs entirely in the cloud. Forwards calls seamlessly from your existing carrier phone number to your AI brain.</p>
+            <p className="text-xs text-slate-400 mt-2 leading-relaxed">Runs entirely in the cloud. Forwards calls seamlessly from your existing carrier.</p>
           </div>
           <div className="p-6 rounded-2xl bg-[#0F172A]/40 border border-slate-800/60">
             <Sparkles className="w-6 h-6 text-emerald-400 mx-auto mb-3" />
             <h4 className="text-sm font-bold text-white">Trained on Trade Scenarios</h4>
-            <p className="text-xs text-slate-400 mt-2 leading-relaxed">Pre-tuned out of the box for burst pipes, refrigerant leaks, electrical hazards, and estimate workflows.</p>
+            <p className="text-xs text-slate-400 mt-2 leading-relaxed">Pre-tuned out of the box for burst pipes, refrigerant leaks, and estimates.</p>
           </div>
         </div>
 
