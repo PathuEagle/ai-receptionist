@@ -27,11 +27,19 @@ export async function POST(request: Request) {
                         messageBody.toLowerCase().includes('leak') || 
                         messageBody.toLowerCase().includes('burst');
 
+    // Fetch the first registered company settings user to map single-number test webhooks
+    const { data: settingsData } = await supabase
+      .from('company_settings')
+      .select('user_id')
+      .limit(1)
+      .single();
+
     const { error } = await supabase.from('leads').insert([
       {
+        user_id: settingsData?.user_id || null,
         caller_phone: fromNumber,
         caller_name: 'Inbound Caller',
-        issue: messageBody, // Fixed from issue_description to issue
+        issue: messageBody,
         urgency: isEmergency ? 'emergency' : 'standard',
         status: 'new'
       }

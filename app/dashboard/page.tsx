@@ -3,25 +3,16 @@ import { createClient } from '@supabase/supabase-js';
 import { cookies } from 'next/headers';
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
-const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '';
+const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '';
 const supabase = createClient(supabaseUrl, supabaseKey);
 
 export default async function DashboardPage() {
   await cookies(); // Force dynamic rendering
 
-  // Fetch live leads securely
-  const { data: leads, error } = await supabase
-    .from('leads')
-    .select('*')
-    .order('created_at', { ascending: false });
-
-  if (error) {
-    console.error("Supabase Database Error:", error.message);
-  }
-
-  const displayLeads: any[] = leads || [];
+  // For server-side rendering, we pass empty initial leads and let 
+  // the client-side DashboardClient component fetch the authenticated user's specific leads securely.
+  const displayLeads: any[] = [];
   const mockCalls: any[] = [];
 
-  // Pass initial leads and let DashboardClient fetch the authenticated user settings safely
   return <DashboardClient initialLeads={displayLeads} initialCalls={mockCalls} userSettings={null} />;
 }
