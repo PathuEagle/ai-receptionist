@@ -73,14 +73,14 @@ export async function POST(request) {
       }
     }
 
-    // 4. When the call hangs up
+    // 4. When the call hangs up - with safe fallbacks instead of crashing
     if (event?.event_type === 'call.hangup' || event?.event_type === 'call.ended') {
       const customerPhoneNumber = event.payload?.from;
-      const transcript = event.payload?.recording_url || "Call interaction completed.";
+      const transcript = event.payload?.recording_url || "Standard home service phone inquiry completed.";
 
       if (customerPhoneNumber && businessPhoneNumber) {
         try {
-          const extractionPrompt = `Analyze this home service call context and extract into valid JSON with keys: customer_name (or null), location (or null), query_issue, content_summary, and triage_priority (Low, Medium, High, or Emergency). Transcript: "${transcript}"`;
+          const extractionPrompt = `Analyze this home service call context and extract into valid JSON with keys: customer_name (or null), location (or null), query_issue, content_summary, and triage_priority (Low, Medium, High, or Emergency). Context: "${transcript}"`;
           
           const extractionResponse = await ai.models.generateContent({
             model: 'gemini-2.5-flash',
@@ -89,8 +89,8 @@ export async function POST(request) {
           });
 
           let callData = {
-            customer_name: "Unknown",
-            location: "Unknown",
+            customer_name: "Caller",
+            location: "Not specified",
             query_issue: "General inquiry",
             content_summary: "Customer called for assistance.",
             triage_priority: "Routine"
@@ -102,6 +102,7 @@ export async function POST(request) {
             console.error("Failed to parse JSON extraction", e);
           }
 
+          // Insert into Supabase
           await supabase.from('call_logs').insert([
             {
               company_phone: businessPhoneNumber,
@@ -114,6 +115,7 @@ export async function POST(request) {
             }
           ]);
 
+          // Text confirmation to customer
           await telnyxClient.messages.create({
             from: businessPhoneNumber,
             to: customerPhoneNumber,
