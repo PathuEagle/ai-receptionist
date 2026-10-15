@@ -12,11 +12,31 @@ export async function POST(request) {
     const body = await request.json();
     const event = body.data;
     const callControlId = event?.payload?.call_control_id;
+    const businessPhoneNumber = event?.payload?.to;
 
+    // 1. Look up company settings based on the dialed phone number
+    let companyName = "our home service team";
+    let customPrompt = "You are a helpful AI receptionist for a home service business.";
+
+    if (businessPhoneNumber) {
+      const { data: companyData, error } = await supabase
+        .from('company_settings')
+        .select('*')
+        .eq('phone_number', businessPhoneNumber)
+        .single();
+
+      if (companyData && !error) {
+        companyName = companyData.company_name || companyName;
+        customPrompt = companyData.ai_prompt || customPrompt;
+      }
+    }
+
+    // 2. When the call starts ringing, answer and greet using the company's specific name
     if (event?.event_type === 'call.initiated') {
       await telnyxClient.calls.actions.answer(callControlId);
+
       await telnyxClient.calls.actions.gatherUsingSpeak(callControlId, {
-        payload: "Thanks for calling! How can we help you with your home service needs today?",
+        payload: `Thanks for calling ${companyName}! How can we help you today?`,
         voice: 'female',
         language: 'en-US',
         minimum_digits: 1,
@@ -25,16 +45,17 @@ export async function POST(request) {
       });
     }
 
+    // 3. When the user speaks, use the custom company prompt to power Gemini
     if (event?.event_type === 'call.gather.ended') {
       const transcript = event.payload?.speech?.transcription || event.payload?.digits;
 
       if (transcript) {
         const geminiResponse = await ai.models.generateContent({
           model: 'gemini-2.5-flash',
-          contents: `You are an AI receptionist for a home service business. A customer called and said: "${transcript}". Provide a short, polite, conversational response (under 2 sentences) telling them how the team will follow up.`,
+          contents: `${customPrompt}\n\nA customer called and said: "${transcript}". Provide a short, polite, conversational response (under 2 sentences) telling them how the team will follow up.`,
         });
 
-        const replyText = geminiResponse.text || "Thanks! We've noted your request and will call you right back.";
+        const replyText = geminiResponse.text || `Thanks! We've noted your request for ${companyName} and will call you right back.`;
 
         await telnyxClient.calls.actions.speak(callControlId, {
           payload: replyText,
@@ -44,15 +65,14 @@ export async function POST(request) {
       }
     }
 
-    // When the call hangs up, extract details and save to Supabase + text the user
+    // 4. When the call hangs up, extract details, save to Supabase, and text the customer
     if (event?.event_type === 'call.hangup' || event?.event_type === 'call.ended') {
       const customerPhoneNumber = event.payload?.from;
-      const businessPhoneNumber = event.payload?.to;
-      const transcript = event.payload?.recording_url || "Call interaction completed."; // or tracked session transcript
+      const transcript = event.payload?.recording_url || "Call interaction completed.";
 
       if (customerPhoneNumber && businessPhoneNumber) {
-        // Use Gemini to structure the call log data in JSON format
-const extractionPrompt = `Analyze this home service call context and extract into valid JSON with keys: customer_name (or null), location (or null), query_issue, content_summary, and triage_priority (Low, Medium, High, or Emergency). Transcript: "${transcript}"`;        
+        const extractionPrompt = `Analyze this home service call context and extract into valid JSON with keys: customer_name (or null), location (or null), query_issue, content_summary, and triage_priority (Low, Medium, High, or Emergency). Transcript: "${transcript}"`;
+        
         const extractionResponse = await ai.models.generateContent({
           model: 'gemini-2.5-flash',
           contents: extractionPrompt,
@@ -73,7 +93,7 @@ const extractionPrompt = `Analyze this home service call context and extract int
           console.error("Failed to parse JSON extraction", e);
         }
 
-        // 1. Insert into Supabase dashboard table
+        // Insert call log into Supabase
         await supabase.from('call_logs').insert([
           {
             company_phone: businessPhoneNumber,
@@ -86,11 +106,11 @@ const extractionPrompt = `Analyze this home service call context and extract int
           }
         ]);
 
-        // 2. Text the customer a quick summary
+        // Text the customer confirmation from the specific business number
         await telnyxClient.messages.create({
           from: businessPhoneNumber,
           to: customerPhoneNumber,
-          text: `Thanks for calling! Summary of your request: ${callData.content_summary} (Priority: ${callData.triage_priority}). We'll be in touch soon!`,
+          text: `Thanks for calling ${companyName}! Summary of your request: ${callData.content_summary} (Priority: ${callData.triage_priority}). We'll be in touch soon!`,
         });
       }
     }
