@@ -9,10 +9,18 @@ const supabase = createClient(supabaseUrl, supabaseKey);
 export default async function DashboardPage() {
   await cookies(); // Force dynamic rendering
 
-  // For server-side rendering, we pass empty initial leads and let 
-  // the client-side DashboardClient component fetch the authenticated user's specific leads securely.
+  // Fetch real call logs from Supabase ordered by newest first
+  const { data: realCalls, error } = await supabase
+    .from('call_logs')
+    .select('*')
+    .order('created_at', { ascending: false });
+
+  if (error) {
+    console.error("Error fetching call logs:", error.message);
+  }
+
   const displayLeads: any[] = [];
-  const mockCalls: any[] = [];
+  const mockCalls: any[] = realCalls || [];
 
   return <DashboardClient initialLeads={displayLeads} initialCalls={mockCalls} userSettings={null} />;
 }
