@@ -21,6 +21,7 @@ export async function POST(request) {
     // 1. Safely look up company settings using phone_number and mapping ai_name/ai_prompt
     let companyName = "our home service team";
     let customPrompt = "You are a helpful AI receptionist for a home service business.";
+    let ownerPhone = null;
 
     if (businessPhoneNumber) {
       try {
@@ -33,6 +34,7 @@ export async function POST(request) {
         if (companyData && !error) {
           companyName = companyData.company_name || companyName;
           customPrompt = companyData.ai_prompt || companyData.ai_name || customPrompt;
+          ownerPhone = companyData.owner_phone || null;
         }
       } catch (dbErr) {
         console.warn("Company lookup skipped:", dbErr.message);
@@ -73,7 +75,7 @@ export async function POST(request) {
       }
     }
 
-    // 4. When the call hangs up - with safe fallbacks instead of crashing
+    // 4. When the call hangs up - with safe fallbacks and owner alerts
     if (event?.event_type === 'call.hangup' || event?.event_type === 'call.ended') {
       const customerPhoneNumber = event.payload?.from;
       const transcript = event.payload?.recording_url || "Standard home service phone inquiry completed.";
@@ -121,6 +123,15 @@ export async function POST(request) {
             to: customerPhoneNumber,
             text: `Thanks for calling ${companyName}! Summary of your request: ${callData.content_summary} (Priority: ${callData.triage_priority}). We'll be in touch soon!`,
           });
+
+          // Send instant SMS alert to the business owner if it's High or Emergency priority
+          if ((callData.triage_priority === 'Emergency' || callData.triage_priority === 'High') && ownerPhone) {
+            await telnyxClient.messages.create({
+              from: businessPhoneNumber,
+              to: ownerPhone,
+              text: `🚨 URGENT ALERT (${callData.triage_priority}): New call for ${companyName} from ${customerPhoneNumber}. Issue: ${callData.content_summary}. Location: ${callData.location}`,
+            });
+          }
         } catch (hangupErr) {
           console.error("Error processing hangup/logging:", hangupErr.message);
         }
