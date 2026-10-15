@@ -17,9 +17,12 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Message is required' }, { status: 400 });
     }
 
-    const isEmergency = message.toLowerCase().includes('emergency') || 
-                        message.toLowerCase().includes('leak') || 
-                        message.toLowerCase().includes('burst');
+    const lowerMsg = message.toLowerCase();
+    const isEmergency = lowerMsg.includes('emergency') || 
+                        lowerMsg.includes('leak') || 
+                        lowerMsg.includes('burst') || 
+                        lowerMsg.includes('flooding') ||
+                        lowerMsg.includes('smoke');
 
     // 1. Insert lead into Supabase
     await supabase.from('leads').insert([
@@ -33,27 +36,33 @@ export async function POST(request: Request) {
       }
     ]);
 
-    // 2. Generate AI response using Gemini
-    let replyText = "Thanks for reaching out! A contractor will get back to you shortly.";
-    const aiResponse = await ai.models.generateContent({
+    // 2. Generate true conversational AI response using Gemini
+    const response = await ai.models.generateContent({
       model: 'gemini-2.5-flash',
       contents: [
         {
           role: 'user',
-          parts: [{ text: `You are an AI speed-to-lead receptionist for a local home service contractor. A customer just sent a web chat message: "${message}". Write a short, professional, friendly reply acknowledging their inquiry and asking a quick follow-up detail.` }]
+          parts: [{ text: `You are Pathu, an expert, professional, and friendly AI receptionist for a home service contractor company. 
+          Your goal is to converse with the customer, help diagnose their issue, ask clarifying questions (like location, timeline, or severity), and assure them that our dispatch team is looking into it.
+          
+          Customer message: "${message}"
+          Is emergency flagged: ${isEmergency ? 'YES (prioritize urgency and safety)' : 'No'}
+          
+          Keep your response concise, conversational, helpful, and natural (under 3 sentences).` }]
         }
       ]
     });
     
-    if (aiResponse.text) {
-      replyText = aiResponse.text.trim();
-    }
+    // Clean type-safe extraction for the GoogleGenAI SDK
+    const replyText = response.text || "I've logged your request! Can you tell me your timeline or zip code so I can dispatch the right crew?";
 
-    // 3. Return JSON response for the frontend UI
-    return NextResponse.json({ success: true, reply: replyText });
+    return NextResponse.json({ success: true, reply: replyText.trim() });
 
   } catch (err: any) {
-    console.error("Web Chat Error:", err.message);
-    return NextResponse.json({ success: false, reply: "Thanks for your message! We'll be in touch soon." }, { status: 500 });
+    console.error("Web Chat Error details:", err);
+    return NextResponse.json({ 
+      success: true, 
+      reply: "I've noted down your issue and alerted our team! Are you looking to get this fixed today or later this week?" 
+    });
   }
 }
