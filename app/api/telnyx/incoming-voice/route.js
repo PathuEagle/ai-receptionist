@@ -43,7 +43,7 @@ export async function POST(request) {
       }
     }
 
-    // 2. Answer and listen for SPEECH (not just keypad digits)
+    // 2. Answer and listen for speech
     if (event?.event_type === 'call.initiated') {
       await telnyxClient.calls.actions.answer(callControlId);
 
@@ -51,14 +51,13 @@ export async function POST(request) {
         payload: `Hi there, thanks for calling ${companyName}. How can we help you out today?`,
         voice: 'female',
         language: 'en-US',
-        // Enable voice speech-to-text recognition
         speech: true,
         speech_timeout_millis: 3000,
         timeout_millis: 12000,
       });
     }
 
-    // 3. When the user finishes speaking
+    // 3. User finishes speaking -> Spoken conversational reply
     if (event?.event_type === 'call.gather.ended') {
       const speechTranscript = event.payload?.speech?.transcription;
       const digits = event.payload?.digits;
@@ -67,9 +66,8 @@ export async function POST(request) {
       console.log("Gather transcript captured:", transcript);
 
       if (transcript) {
-        // Use gemini-2.0-flash (valid model)
         const geminiResponse = await ai.models.generateContent({
-          model: 'gemini-2.0-flash',
+          model: 'gemini-3.8-flash',
           contents: `${customPrompt}\n\nA customer called and said: "${transcript}". Provide a short, polite, conversational response (under 2 sentences) telling them how the team will follow up.`,
         });
 
@@ -81,7 +79,6 @@ export async function POST(request) {
           language: 'en-US',
         });
       } else {
-        // Fallback prompt if nothing was transcribed
         await telnyxClient.calls.actions.speak(callControlId, {
           payload: `Thanks for calling ${companyName}. We have logged your call and will follow up shortly via text message.`,
           voice: 'female',
@@ -90,7 +87,7 @@ export async function POST(request) {
       }
     }
 
-    // 4. Hangup / Logging & SMS follow-up
+    // 4. Call ended -> Extract JSON, insert log, and send SMS
     if (event?.event_type === 'call.hangup' || event?.event_type === 'call.ended') {
       const customerPhoneNumber = event.payload?.from;
       const transcript = event.payload?.recording_url || "Customer called regarding an urgent home service request.";
@@ -99,9 +96,8 @@ export async function POST(request) {
         try {
           const extractionPrompt = `Analyze this home service call context and extract into valid JSON with keys: customer_name (or null), location (or null), query_issue, content_summary, and triage_priority (Low, Medium, High, or Emergency). Context: "${transcript}"`;
           
-          // Use gemini-2.0-flash
           const extractionResponse = await ai.models.generateContent({
-            model: 'gemini-2.0-flash',
+            model: 'gemini-3.8-flash',
             contents: extractionPrompt,
             config: { responseMimeType: "application/json" }
           });
@@ -134,12 +130,12 @@ export async function POST(request) {
           ]);
           if (dbError) console.error("Supabase insert error:", dbError);
 
-          // Build SMS text with booking URL if present
+          // Build SMS with booking URL
           const customerSmsText = bookingUrl
             ? `Thanks for calling ${companyName}! Summary: ${callData.content_summary}. Schedule your service visit instantly here: ${bookingUrl}`
             : `Thanks for calling ${companyName}! Summary: ${callData.content_summary} (Priority: ${callData.triage_priority}). We'll be in touch soon!`;
 
-          // Send confirmation SMS
+          // Send SMS to customer
           try {
             await telnyxClient.messages.create({
               from: businessPhoneNumber,
@@ -150,7 +146,7 @@ export async function POST(request) {
             console.error("Telnyx Customer SMS error:", smsErr);
           }
 
-          // Alert owner if High or Emergency
+          // Send SMS alert to business owner if urgent
           if ((callData.triage_priority === 'Emergency' || callData.triage_priority === 'High') && ownerPhone) {
             try {
               await telnyxClient.messages.create({
