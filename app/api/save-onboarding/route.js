@@ -9,7 +9,7 @@ const supabase = createClient(
 export async function POST(request) {
   try {
     const body = await request.json();
-    const { userId, companyName, phoneNumber, tradeSpecialty } = body;
+    const { userId, companyName, phoneNumber, tradeSpecialty, bookingUrl } = body;
 
     if (!userId || !phoneNumber) {
       return NextResponse.json({ success: false, error: "Missing required fields" }, { status: 400 });
@@ -23,6 +23,7 @@ export async function POST(request) {
           company_name: companyName || "My Home Service Business",
           phone_number: phoneNumber,
           trade_specialty: tradeSpecialty || "General",
+          booking_url: bookingUrl || null,
           ai_prompt: `You are a professional and friendly AI receptionist for ${companyName || 'our business'}. Help the customer describe their service issue politely and efficiently.`,
           subscription_status: 'active',
           subscription_tier: 'starter'

@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@supabase/supabase-js';
-import { Phone, Building, Briefcase, ArrowRight } from 'lucide-react';
+import { Phone, Building, Briefcase, Calendar, ArrowRight } from 'lucide-react';
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL || '',
@@ -14,6 +14,7 @@ export default function OnboardingPage() {
   const [companyName, setCompanyName] = useState('');
   const [phoneNumber, setPhoneNumber] = useState('');
   const [tradeSpecialty, setTradeSpecialty] = useState('Plumbing');
+  const [bookingUrl, setBookingUrl] = useState('');
   const [loading, setLoading] = useState(false);
   const [userId, setUserId] = useState<string | null>(null);
   const router = useRouter();
@@ -36,11 +37,16 @@ export default function OnboardingPage() {
 
     setLoading(true);
     try {
-      // Updated to point directly to /api/save-onboarding
       const res = await fetch('/api/save-onboarding', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ userId, companyName, phoneNumber, tradeSpecialty }),
+        body: JSON.stringify({ 
+          userId, 
+          companyName, 
+          phoneNumber, 
+          tradeSpecialty,
+          bookingUrl: bookingUrl.trim() || null 
+        }),
       });
 
       const data = await res.json();
@@ -58,7 +64,7 @@ export default function OnboardingPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#0B1120] text-slate-200 flex items-center justify-center px-6">
+    <div className="min-h-screen bg-[#0B1120] text-slate-200 flex items-center justify-center px-6 py-12">
       <div className="max-w-md w-full p-8 rounded-3xl bg-slate-900 border border-slate-800 shadow-2xl">
         <div className="text-center mb-8">
           <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-blue-500 to-cyan-500 flex items-center justify-center mx-auto mb-4 shadow-[0_0_15px_rgba(34,211,238,0.3)]">
@@ -115,6 +121,21 @@ export default function OnboardingPage() {
                 <option value="General Home Services">General Home Services</option>
               </select>
             </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-2">Cal.com Booking Link (Optional)</label>
+            <div className="relative">
+              <Calendar className="absolute left-4 top-3.5 w-4 h-4 text-slate-500" />
+              <input 
+                type="url" 
+                value={bookingUrl}
+                onChange={(e) => setBookingUrl(e.target.value)}
+                placeholder="https://cal.com/your-team/service-call" 
+                className="w-full bg-slate-800 border border-slate-700 rounded-xl px-4 py-3 pl-11 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500"
+              />
+            </div>
+            <p className="text-xs text-slate-500 mt-1">Automatically included in SMS confirmations to callers.</p>
           </div>
 
           <button 
