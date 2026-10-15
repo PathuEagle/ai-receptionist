@@ -71,7 +71,7 @@ export async function POST(request: Request) {
 
     // 4. Generate AI response from Gemini
     const aiResponse = await ai.models.generateContent({
-model: 'gemini-2.5-flash', // Updated to the active model
+  model: 'models/gemini-3.8-flash',// Updated to the active model
       contents: [
         {
           role: 'user',
