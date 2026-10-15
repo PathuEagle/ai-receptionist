@@ -48,9 +48,9 @@ export async function POST(request: Request) {
       parts: [{ text: message }]
     });
 
-    // 3. Generate true conversational AI response using Gemini with full context
+ // 3. Generate true conversational AI response using Gemini with full context
     const response = await ai.models.generateContent({
-      model: 'gemini-2.5-flash',
+      model: 'gemini-3.8-flash', // Updated to the active model version
       contents: [
         {
           role: 'user',
@@ -59,7 +59,6 @@ export async function POST(request: Request) {
         ...formattedHistory
       ]
     });
-    
     const replyText = response.text || "I've logged your request! Can you tell me your zip code so I can dispatch the right crew?";
 
     return NextResponse.json({ success: true, reply: replyText.trim() });
