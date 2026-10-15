@@ -2,10 +2,9 @@
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { createClient } from '@supabase/supabase-js'; // Fixed import
+import { createClient } from '@supabase/supabase-js';
 import { Phone, Building, Briefcase, ArrowRight } from 'lucide-react';
 
-// Initialize the Supabase client once outside the component
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL || '',
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || ''
@@ -31,15 +30,14 @@ export default function OnboardingPage() {
     getUser();
   }, [router]);
 
-  // ... rest of your form submission logic
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!userId || !phoneNumber) return;
 
     setLoading(true);
     try {
-      const res = await fetch('/api/onboarding', {
+      // Updated to point directly to /api/save-onboarding
+      const res = await fetch('/api/save-onboarding', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ userId, companyName, phoneNumber, tradeSpecialty }),
