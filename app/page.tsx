@@ -18,21 +18,25 @@ export default function LandingPage() {
 
     const userMessage = input;
     setInput('');
-    setMessages((prev) => [...prev, { role: 'user', text: userMessage }]);
+    const updatedMessages = [...messages, { role: 'user', text: userMessage }];
+    setMessages(updatedMessages);
     setLoading(true);
 
     try {
       const res = await fetch('/api/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message: userMessage }),
+        body: JSON.stringify({ 
+          message: userMessage,
+          history: messages // Passes prior conversation history to backend so AI remembers context
+        }),
       });
       const data = await res.json();
 
       if (data.success) {
         setMessages((prev) => [...prev, { role: 'assistant', text: data.reply }]);
       } else {
-        setMessages((prev) => [...prev, { role: 'assistant', text: "Thanks for reaching out! We'll be in touch soon." }]);
+        setMessages((prev) => [...prev, { role: 'assistant', text: data.reply || "Thanks for reaching out! We'll be in touch soon." }]);
       }
     } catch (err) {
       console.error(err);

@@ -11,7 +11,7 @@ const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
 
 export async function POST(request: Request) {
   try {
-    const { message, userId } = await request.json();
+    const { message, history, userId } = await request.json();
     
     if (!message) {
       return NextResponse.json({ error: 'Message is required' }, { status: 400 });
@@ -36,33 +36,39 @@ export async function POST(request: Request) {
       }
     ]);
 
-    // 2. Generate true conversational AI response using Gemini
+    // 2. Format previous history for multi-turn conversation
+    const formattedHistory = (history || []).map((msg: any) => ({
+      role: msg.role === 'user' ? 'user' : 'model',
+      parts: [{ text: msg.text }]
+    }));
+
+    // Append the current message
+    formattedHistory.push({
+      role: 'user',
+      parts: [{ text: message }]
+    });
+
+    // 3. Generate true conversational AI response using Gemini with full context
     const response = await ai.models.generateContent({
       model: 'gemini-2.5-flash',
       contents: [
         {
           role: 'user',
-          parts: [{ text: `You are Pathu, an expert, professional, and friendly AI receptionist for a home service contractor company. 
-          Your goal is to converse with the customer, help diagnose their issue, ask clarifying questions (like location, timeline, or severity), and assure them that our dispatch team is looking into it.
-          
-          Customer message: "${message}"
-          Is emergency flagged: ${isEmergency ? 'YES (prioritize urgency and safety)' : 'No'}
-          
-          Keep your response concise, conversational, helpful, and natural (under 3 sentences).` }]
-        }
+          parts: [{ text: `System Instruction: You are Pathu, an expert, professional, and friendly AI receptionist for a home service contractor company. Your goal is to converse naturally with the customer, help diagnose their issue, ask clarifying questions (like location, timeline, or severity), and keep responses under 3 sentences.` }]
+        },
+        ...formattedHistory
       ]
     });
     
-    // Clean type-safe extraction for the GoogleGenAI SDK
-    const replyText = response.text || "I've logged your request! Can you tell me your timeline or zip code so I can dispatch the right crew?";
+    const replyText = response.text || "I've logged your request! Can you tell me your zip code so I can dispatch the right crew?";
 
     return NextResponse.json({ success: true, reply: replyText.trim() });
 
   } catch (err: any) {
     console.error("Web Chat Error details:", err);
     return NextResponse.json({ 
-      success: true, 
-      reply: "I've noted down your issue and alerted our team! Are you looking to get this fixed today or later this week?" 
+      success: false, 
+      reply: `Error: ${err.message || "Something went wrong"}` 
     });
   }
 }
