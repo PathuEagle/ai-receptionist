@@ -7,36 +7,39 @@ const telnyxClient = new Telnyx({ apiKey: process.env.TELNYX_API_KEY });
 const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
 
 export async function POST(request) {
-  // Initialize Supabase inside the handler to prevent build-time failures on Vercel
-  const supabase = createClient(
-    process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL,
-    process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
-  );
-
   try {
     const body = await request.json();
     const event = body.data;
     const callControlId = event?.payload?.call_control_id;
     const businessPhoneNumber = event?.payload?.to;
 
-    // 1. Look up company settings based on the dialed phone number
+    const supabase = createClient(
+      process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL,
+      process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+    );
+
+    // 1. Safely look up company settings without crashing
     let companyName = "our home service team";
     let customPrompt = "You are a helpful AI receptionist for a home service business.";
 
     if (businessPhoneNumber) {
-      const { data: companyData, error } = await supabase
-        .from('company_settings')
-        .select('*')
-        .eq('phone_number', businessPhoneNumber)
-        .single();
+      try {
+        const { data: companyData, error } = await supabase
+          .from('company_settings')
+          .select('*')
+          .eq('phone_number', businessPhoneNumber)
+          .single();
 
-      if (companyData && !error) {
-        companyName = companyData.company_name || companyName;
-        customPrompt = companyData.ai_prompt || customPrompt;
+        if (companyData && !error) {
+          companyName = companyData.company_name || companyName;
+          customPrompt = companyData.ai_prompt || customPrompt;
+        }
+      } catch (dbErr) {
+        console.warn("Company lookup skipped:", dbErr.message);
       }
     }
 
-    // 2. When the call starts ringing, answer and greet using the company's specific name
+    // 2. When the call starts ringing, answer and greet
     if (event?.event_type === 'call.initiated') {
       await telnyxClient.calls.actions.answer(callControlId);
 
@@ -50,7 +53,7 @@ export async function POST(request) {
       });
     }
 
-    // 3. When the user speaks, use the custom company prompt to power Gemini
+    // 3. When the user speaks, use Gemini
     if (event?.event_type === 'call.gather.ended') {
       const transcript = event.payload?.speech?.transcription || event.payload?.digits;
 
@@ -70,59 +73,63 @@ export async function POST(request) {
       }
     }
 
-    // 4. When the call hangs up, extract details, save to Supabase, and text the customer
+    // 4. When the call hangs up
     if (event?.event_type === 'call.hangup' || event?.event_type === 'call.ended') {
       const customerPhoneNumber = event.payload?.from;
       const transcript = event.payload?.recording_url || "Call interaction completed.";
 
       if (customerPhoneNumber && businessPhoneNumber) {
-        const extractionPrompt = `Analyze this home service call context and extract into valid JSON with keys: customer_name (or null), location (or null), query_issue, content_summary, and triage_priority (Low, Medium, High, or Emergency). Transcript: "${transcript}"`;
-        
-        const extractionResponse = await ai.models.generateContent({
-          model: 'gemini-2.5-flash',
-          contents: extractionPrompt,
-          config: { responseMimeType: "application/json" }
-        });
-
-        let callData = {
-          customer_name: "Unknown",
-          location: "Unknown",
-          query_issue: "General inquiry",
-          content_summary: "Customer called for assistance.",
-          triage_priority: "Routine"
-        };
-
         try {
-          callData = JSON.parse(extractionResponse.text);
-        } catch (e) {
-          console.error("Failed to parse JSON extraction", e);
-        }
+          const extractionPrompt = `Analyze this home service call context and extract into valid JSON with keys: customer_name (or null), location (or null), query_issue, content_summary, and triage_priority (Low, Medium, High, or Emergency). Transcript: "${transcript}"`;
+          
+          const extractionResponse = await ai.models.generateContent({
+            model: 'gemini-2.5-flash',
+            contents: extractionPrompt,
+            config: { responseMimeType: "application/json" }
+          });
 
-        // Insert call log into Supabase
-        await supabase.from('call_logs').insert([
-          {
-            company_phone: businessPhoneNumber,
-            customer_phone: customerPhoneNumber,
-            customer_name: callData.customer_name,
-            location: callData.location,
-            query_issue: callData.query_issue,
-            content_summary: callData.content_summary,
-            triage_priority: callData.triage_priority
+          let callData = {
+            customer_name: "Unknown",
+            location: "Unknown",
+            query_issue: "General inquiry",
+            content_summary: "Customer called for assistance.",
+            triage_priority: "Routine"
+          };
+
+          try {
+            callData = JSON.parse(extractionResponse.text);
+          } catch (e) {
+            console.error("Failed to parse JSON extraction", e);
           }
-        ]);
 
-        // Text the customer confirmation from the specific business number
-        await telnyxClient.messages.create({
-          from: businessPhoneNumber,
-          to: customerPhoneNumber,
-          text: `Thanks for calling ${companyName}! Summary of your request: ${callData.content_summary} (Priority: ${callData.triage_priority}). We'll be in touch soon!`,
-        });
+          await supabase.from('call_logs').insert([
+            {
+              company_phone: businessPhoneNumber,
+              customer_phone: customerPhoneNumber,
+              customer_name: callData.customer_name,
+              location: callData.location,
+              query_issue: callData.query_issue,
+              content_summary: callData.content_summary,
+              triage_priority: callData.triage_priority
+            }
+          ]);
+
+          await telnyxClient.messages.create({
+            from: businessPhoneNumber,
+            to: customerPhoneNumber,
+            text: `Thanks for calling ${companyName}! Summary of your request: ${callData.content_summary} (Priority: ${callData.triage_priority}). We'll be in touch soon!`,
+          });
+        } catch (hangupErr) {
+          console.error("Error processing hangup/logging:", hangupErr.message);
+        }
       }
     }
 
-    return NextResponse.json({ success: true });
+    // ALWAYS return 200 OK so Telnyx stops retrying the webhook event
+    return NextResponse.json({ success: true }, { status: 200 });
   } catch (err) {
-    console.error("Voice Webhook Error:", err.message);
-    return NextResponse.json({ success: false, error: err.message }, { status: 500 });
+    console.error("Voice Webhook Critical Error:", err.message);
+    // Return 200 even on critical failure to prevent infinite webhook retry loops
+    return NextResponse.json({ success: false, error: err.message }, { status: 200 });
   }
 }
