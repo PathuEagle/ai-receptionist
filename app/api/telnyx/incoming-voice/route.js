@@ -39,12 +39,12 @@ export async function POST(request) {
       }
     }
 
-    // 2. When the call starts ringing, answer and greet
+    // 2. When the call starts ringing, answer and use a natural, human-paced greeting
     if (event?.event_type === 'call.initiated') {
       await telnyxClient.calls.actions.answer(callControlId);
 
       await telnyxClient.calls.actions.gatherUsingSpeak(callControlId, {
-        payload: `Thanks for calling ${companyName}! How can we help you today?`,
+        payload: `Hi there... thanks for calling ${companyName}. How can we help you out today?`,
         voice: 'female',
         language: 'en-US',
         minimum_digits: 1,
@@ -53,7 +53,7 @@ export async function POST(request) {
       });
     }
 
-    // 3. When the user speaks, use Gemini
+    // 3. When the user speaks, use Gemini with natural pacing
     if (event?.event_type === 'call.gather.ended') {
       const transcript = event.payload?.speech?.transcription || event.payload?.digits;
 
@@ -63,7 +63,7 @@ export async function POST(request) {
           contents: `${customPrompt}\n\nA customer called and said: "${transcript}". Provide a short, polite, conversational response (under 2 sentences) telling them how the team will follow up.`,
         });
 
-        const replyText = geminiResponse.text || `Thanks! We've noted your request for ${companyName} and will call you right back.`;
+        const replyText = geminiResponse.text || `Got it... we've noted your request for ${companyName} and someone will call you right back.`;
 
         await telnyxClient.calls.actions.speak(callControlId, {
           payload: replyText,
@@ -129,7 +129,6 @@ export async function POST(request) {
     return NextResponse.json({ success: true }, { status: 200 });
   } catch (err) {
     console.error("Voice Webhook Critical Error:", err.message);
-    // Return 200 even on critical failure to prevent infinite webhook retry loops
     return NextResponse.json({ success: false, error: err.message }, { status: 200 });
   }
 }
