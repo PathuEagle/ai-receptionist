@@ -5,9 +5,14 @@ import { createClient } from '@supabase/supabase-js';
 
 const telnyxClient = new Telnyx({ apiKey: process.env.TELNYX_API_KEY });
 const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
-const supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY);
 
 export async function POST(request) {
+  // Initialize Supabase inside the handler to prevent build-time failures on Vercel
+  const supabase = createClient(
+    process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL,
+    process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+  );
+
   try {
     const body = await request.json();
     const event = body.data;
