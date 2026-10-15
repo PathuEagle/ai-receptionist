@@ -15,7 +15,6 @@ export async function POST(request) {
       return NextResponse.json({ success: false, error: "Missing required fields" }, { status: 400 });
     }
 
-    // Insert or update company settings tied to the user
     const { error } = await supabase
       .from('company_settings')
       .upsert([
