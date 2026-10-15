@@ -7,7 +7,9 @@ const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PU
 const supabase = createClient(supabaseUrl, supabaseKey);
 
 const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
-
+export async function GET() {
+  return new NextResponse("Twilio Webhook Route is Active!", { status: 200 });
+}
 export async function POST(request: Request) {
   let messageBody = 'Inbound inquiry';
   let fromNumber = '+15555555555';
