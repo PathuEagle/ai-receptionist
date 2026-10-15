@@ -1,41 +1,46 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import { GoogleGenAI } from '@google/genai';
+import Telnyx from 'telnyx'; // Capital 'T'
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
 const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '';
 const supabase = createClient(supabaseUrl, supabaseKey);
 
 const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+const telnyxClient = new Telnyx({ apiKey: process.env.TELNYX_API_KEY });
+
 export async function GET() {
-  return new NextResponse("Twilio Webhook Route is Active!", { status: 200 });
+  return new NextResponse("Telnyx Webhook Route is Active!", { status: 200 });
 }
+
 export async function POST(request: Request) {
-  let messageBody = 'Inbound inquiry';
-  let fromNumber = '+15555555555';
-  let toNumber = '';
-
   try {
-    // Twilio sends data as URL-encoded form data
-    const text = await request.text();
-    const params = new URLSearchParams(text);
-    
-    fromNumber = params.get('From') || fromNumber;
-    toNumber = params.get('To') || toNumber;
-    messageBody = params.get('Body') || messageBody;
+    const body = await request.json();
 
-    const isEmergency = messageBody.toLowerCase().includes('emergency') || 
-                        messageBody.toLowerCase().includes('leak') || 
-                        messageBody.toLowerCase().includes('burst');
+    // Telnyx sends delivery receipts to this webhook too. We only process actual inbound texts.
+    if (body?.data?.event_type !== 'message.received') {
+      return NextResponse.json({ success: true });
+    }
+
+    const payload = body.data.payload;
+    const fromNumber = payload.from.phone_number;
+    const toNumber = payload.to[0].phone_number;
+    const messageBody = payload.text || 'Inbound inquiry';
+
+    const lowerMsg = messageBody.toLowerCase();
+    const isEmergency = lowerMsg.includes('emergency') || 
+                        lowerMsg.includes('leak') || 
+                        lowerMsg.includes('burst');
 
     let targetUserId = null;
 
-    // 1. Find company owner by Twilio number
+    // 1. Find company owner by Telnyx number
     if (toNumber) {
       const { data: companyData } = await supabase
         .from('company_settings')
         .select('user_id')
-        .eq('twilio_phone_number', toNumber)
+        .eq('telnyx_phone_number', toNumber) // Updated DB column
         .single();
       
       if (companyData) targetUserId = companyData.user_id;
@@ -65,9 +70,8 @@ export async function POST(request: Request) {
     ]);
 
     // 4. Generate AI response from Gemini
-    let replyText = "Thanks for reaching out! A contractor will get back to you shortly.";
     const aiResponse = await ai.models.generateContent({
-      model: 'gemini-2.5-flash',
+      model: 'gemini-3.8-flash', // Updated to the active model
       contents: [
         {
           role: 'user',
@@ -76,42 +80,19 @@ export async function POST(request: Request) {
       ]
     });
     
-    if (aiResponse.text) {
-      replyText = aiResponse.text.trim();
-    }
+    const replyText = aiResponse.text || "Thanks for reaching out! A contractor will get back to you shortly.";
 
-    // 5. Respond immediately with TwiML XML
-    const twimlResponse = `
-      <Response>
-        <Message>${escapeXml(replyText)}</Message>
-      </Response>
-    `;
-
-    return new Response(twimlResponse, {
-      status: 200,
-      headers: { 'Content-Type': 'text/xml' },
+    // 5. Respond actively using the Telnyx SDK (No TwiML XML needed!)
+    await telnyxClient.messages.send({
+      from: toNumber,
+      to: fromNumber,
+      text: replyText.trim()
     });
+
+    return NextResponse.json({ success: true });
 
   } catch (err: any) {
     console.error("Webhook Error:", err.message);
-    // Always return a clean 200 OK XML so Twilio never flags a failure or times out
-    const fallbackTwiml = `<Response><Message>Thanks for your message! We'll be in touch soon.</Message></Response>`;
-    return new Response(fallbackTwiml, {
-      status: 200,
-      headers: { 'Content-Type': 'text/xml' },
-    });
+    return NextResponse.json({ success: false, error: err.message }, { status: 500 });
   }
-}
-
-function escapeXml(unsafe: string) {
-  return unsafe.replace(/[<>&'"]/g, function (c) {
-    switch (c) {
-      case '<': return '&lt;';
-      case '>': return '&gt;';
-      case '&': return '&amp;';
-      case '\'': return '&apos;';
-      case '"': return '&quot;';
-      default: return c;
-    }
-  });
 }
