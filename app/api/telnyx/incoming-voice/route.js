@@ -18,7 +18,7 @@ export async function POST(request) {
       process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
     );
 
-    // 1. Safely look up company settings without crashing
+    // 1. Safely look up company settings using phone_number and mapping ai_name/ai_prompt
     let companyName = "our home service team";
     let customPrompt = "You are a helpful AI receptionist for a home service business.";
 
@@ -32,7 +32,7 @@ export async function POST(request) {
 
         if (companyData && !error) {
           companyName = companyData.company_name || companyName;
-          customPrompt = companyData.ai_prompt || customPrompt;
+          customPrompt = companyData.ai_prompt || companyData.ai_name || customPrompt;
         }
       } catch (dbErr) {
         console.warn("Company lookup skipped:", dbErr.message);
