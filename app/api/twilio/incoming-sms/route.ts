@@ -6,29 +6,21 @@ const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
 const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '';
 const supabase = createClient(supabaseUrl, supabaseKey);
 
-// Initialize the Google Gen AI SDK
 const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
 
 export async function POST(request: Request) {
-  try {
-    let fromNumber = '+15555555555';
-    let toNumber = '';
-    let messageBody = 'Inbound inquiry';
+  let messageBody = 'Inbound inquiry';
+  let fromNumber = '+15555555555';
+  let toNumber = '';
 
-    const contentType = request.headers.get('content-type') || '';
+  try {
+    // Twilio sends data as URL-encoded form data
+    const text = await request.text();
+    const params = new URLSearchParams(text);
     
-    if (contentType.includes('application/json')) {
-      const body = await request.json();
-      fromNumber = body.From || body.from || fromNumber;
-      toNumber = body.To || body.to || '';
-      messageBody = body.Body || body.body || messageBody;
-    } else {
-      const text = await request.text();
-      const params = new URLSearchParams(text);
-      fromNumber = params.get('From') || fromNumber;
-      toNumber = params.get('To') || '';
-      messageBody = params.get('Body') || messageBody;
-    }
+    fromNumber = params.get('From') || fromNumber;
+    toNumber = params.get('To') || toNumber;
+    messageBody = params.get('Body') || messageBody;
 
     const isEmergency = messageBody.toLowerCase().includes('emergency') || 
                         messageBody.toLowerCase().includes('leak') || 
@@ -36,7 +28,7 @@ export async function POST(request: Request) {
 
     let targetUserId = null;
 
-    // 1. Try to find the contractor who owns this specific Twilio phone number
+    // 1. Find company owner by Twilio number
     if (toNumber) {
       const { data: companyData } = await supabase
         .from('company_settings')
@@ -44,12 +36,10 @@ export async function POST(request: Request) {
         .eq('twilio_phone_number', toNumber)
         .single();
       
-      if (companyData) {
-        targetUserId = companyData.user_id;
-      }
+      if (companyData) targetUserId = companyData.user_id;
     }
 
-    // 2. Fallback to the first registered user if no dedicated number match is found
+    // 2. Fallback user
     if (!targetUserId) {
       const { data: fallbackData } = await supabase
         .from('company_settings')
@@ -60,8 +50,8 @@ export async function POST(request: Request) {
       targetUserId = fallbackData?.user_id || null;
     }
 
-    // 3. Insert the lead into Supabase tied to the correct user
-    const { error } = await supabase.from('leads').insert([
+    // 3. Insert lead into Supabase
+    await supabase.from('leads').insert([
       {
         user_id: targetUserId,
         caller_phone: fromNumber,
@@ -72,36 +62,23 @@ export async function POST(request: Request) {
       }
     ]);
 
-    if (error) {
-      console.error("Supabase Database Insert Error:", error.message);
+    // 4. Generate AI response from Gemini
+    let replyText = "Thanks for reaching out! A contractor will get back to you shortly.";
+    const aiResponse = await ai.models.generateContent({
+      model: 'gemini-2.5-flash',
+      contents: [
+        {
+          role: 'user',
+          parts: [{ text: `You are an AI speed-to-lead receptionist for a local home service contractor. A customer just texted: "${messageBody}". Write a short, professional, friendly text reply (under 160 characters) acknowledging their inquiry, asking a quick follow-up detail (like timeline), and letting them know the team has been notified.` }]
+        }
+      ]
+    });
+    
+    if (aiResponse.text) {
+      replyText = aiResponse.text.trim();
     }
 
-    // 4. Generate AI response using Gemini
-    let replyText = "Thanks for reaching out to Pathu.Ai! A contractor will get back to you shortly.";
-    try {
-      const aiResponse = await ai.models.generateContent({
-        model: 'gemini-2.5-flash',
-        contents: [
-          {
-            role: 'user',
-            parts: [
-              {
-                text: `You are an instant AI speed-to-lead receptionist for a local home service/flooring contractor. 
-                A customer just texted: "${messageBody}". 
-                Write a short, professional, friendly text message reply (under 160 characters) acknowledging their inquiry, asking a quick follow-up detail (like timeline or room size), and letting them know the team has been notified.`
-              }
-            ]
-          }
-        ]
-      });
-      if (aiResponse.text) {
-        replyText = aiResponse.text.trim();
-      }
-    } catch (aiErr: any) {
-      console.error("Gemini AI Generation Error:", aiErr.message);
-    }
-
-    // 5. Return TwiML XML so Twilio texts the sender back automatically
+    // 5. Respond immediately with TwiML XML
     const twimlResponse = `
       <Response>
         <Message>${escapeXml(replyText)}</Message>
@@ -110,22 +87,20 @@ export async function POST(request: Request) {
 
     return new Response(twimlResponse, {
       status: 200,
-      headers: {
-        'Content-Type': 'text/xml',
-      },
+      headers: { 'Content-Type': 'text/xml' },
     });
 
   } catch (err: any) {
-    console.error("Server Exception:", err.message);
-    const errorTwiml = `<Response><Message>We received your message and are processing your request.</Message></Response>`;
-    return new Response(errorTwiml, {
+    console.error("Webhook Error:", err.message);
+    // Always return a clean 200 OK XML so Twilio never flags a failure or times out
+    const fallbackTwiml = `<Response><Message>Thanks for your message! We'll be in touch soon.</Message></Response>`;
+    return new Response(fallbackTwiml, {
       status: 200,
       headers: { 'Content-Type': 'text/xml' },
     });
   }
 }
 
-// Helper to escape XML special characters
 function escapeXml(unsafe: string) {
   return unsafe.replace(/[<>&'"]/g, function (c) {
     switch (c) {
