@@ -18,10 +18,11 @@ export async function POST(request) {
       process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
     );
 
-    // 1. Safely look up company settings using phone_number and mapping ai_name/ai_prompt
+    // 1. Safely look up company settings including booking_url
     let companyName = "our home service team";
     let customPrompt = "You are a helpful AI receptionist for a home service business.";
     let ownerPhone = null;
+    let bookingUrl = null;
 
     if (businessPhoneNumber) {
       try {
@@ -35,6 +36,7 @@ export async function POST(request) {
           companyName = companyData.company_name || companyName;
           customPrompt = companyData.ai_prompt || companyData.ai_name || customPrompt;
           ownerPhone = companyData.owner_phone || null;
+          bookingUrl = companyData.booking_url || null;
         }
       } catch (dbErr) {
         console.warn("Company lookup skipped:", dbErr.message);
@@ -75,7 +77,7 @@ export async function POST(request) {
       }
     }
 
-    // 4. When the call hangs up - with safe fallbacks and owner alerts
+    // 4. When the call hangs up - with safe fallbacks, owner alerts, and booking links
     if (event?.event_type === 'call.hangup' || event?.event_type === 'call.ended') {
       const customerPhoneNumber = event.payload?.from;
       const transcript = event.payload?.recording_url || "Standard home service phone inquiry completed.";
@@ -117,11 +119,16 @@ export async function POST(request) {
             }
           ]);
 
+          // Construct customer confirmation text with optional booking link
+          const customerSmsText = bookingUrl
+            ? `Thanks for calling ${companyName}! Summary: ${callData.content_summary}. Schedule your service visit instantly here: ${bookingUrl}`
+            : `Thanks for calling ${companyName}! Summary: ${callData.content_summary} (Priority: ${callData.triage_priority}). We'll be in touch soon!`;
+
           // Text confirmation to customer
           await telnyxClient.messages.create({
             from: businessPhoneNumber,
             to: customerPhoneNumber,
-            text: `Thanks for calling ${companyName}! Summary of your request: ${callData.content_summary} (Priority: ${callData.triage_priority}). We'll be in touch soon!`,
+            text: customerSmsText,
           });
 
           // Send instant SMS alert to the business owner if it's High or Emergency priority
