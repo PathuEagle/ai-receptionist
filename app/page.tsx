@@ -155,7 +155,7 @@ export default function LandingPage() {
                 <PhoneCall className="w-2.5 h-2.5 text-white" />
               </div>
             </div>
-            <h3 className="text-xl font-black text-white mb-4">Call Us</h3>
+            <h3 className="text-xl font-black text-white mb-4">Receptionist Demo</h3>
             <a 
               href="tel:+13019006449"
               className="w-full py-3 px-6 bg-[#00B8D9] hover:bg-[#00D2FF] text-white font-bold text-sm rounded-lg flex items-center justify-center gap-2 transition-all shadow-md cursor-pointer"
