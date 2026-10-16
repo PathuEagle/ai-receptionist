@@ -12,8 +12,9 @@ import {
   User, 
   MessageSquare, 
   X, 
-  CheckCircle2, 
-  Calendar 
+  Star,
+  Repeat,
+  Check
 } from 'lucide-react';
 
 export default function LandingPage() {
@@ -21,7 +22,7 @@ export default function LandingPage() {
   const [messages, setMessages] = useState<any[]>([
     { 
       role: 'assistant', 
-      text: "Hi there! I'm Ruth from Pathu.Ai. Try asking about a plumbing emergency or testing our appointment booking flow!" 
+      text: "Hi there! I'm Ruth from Pathu.Ai. Ask me how our $97/mo Google Review & Rebooking Bot works, or test our 24/7 emergency call triage!" 
     }
   ]);
   const [input, setInput] = useState('');
@@ -73,6 +74,9 @@ export default function LandingPage() {
             <span className="text-xl font-black text-white tracking-wide">Pathu<span className="text-cyan-400">.Ai</span></span>
           </Link>
           <div className="flex items-center gap-4 sm:gap-6">
+            <Link href="/pricing" className="text-sm font-semibold text-slate-300 hover:text-white transition-colors">
+              Pricing
+            </Link>
             <Link href="/login" className="text-sm font-semibold text-slate-300 hover:text-white transition-colors">
               Sign In
             </Link>
@@ -81,7 +85,7 @@ export default function LandingPage() {
               className="px-4 py-2 sm:px-5 sm:py-2.5 bg-cyan-600 hover:bg-cyan-500 text-white text-sm font-bold rounded-xl transition-all shadow-lg shadow-cyan-900/30 flex items-center gap-2"
             >
               <PhoneCall className="w-4 h-4" /> 
-              <span>Test Live AI</span>
+              <span>Test Live Voice AI</span>
             </a>
           </div>
         </div>
@@ -91,61 +95,92 @@ export default function LandingPage() {
       <main className="relative overflow-hidden pt-16 pb-20">
         <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[800px] h-[400px] bg-cyan-500/10 blur-[120px] pointer-events-none" />
         
-        <div className="max-w-4xl mx-auto px-6 text-center relative z-10">
+        <div className="max-w-5xl mx-auto px-6 text-center relative z-10">
           <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-slate-800/60 border border-slate-700/80 text-cyan-400 text-xs font-bold uppercase tracking-widest mb-6">
             <span className="relative flex h-2 w-2">
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-cyan-400 opacity-75"></span>
               <span className="relative inline-flex rounded-full h-2 w-2 bg-cyan-500"></span>
             </span>
-            Built for Plumbing, HVAC & Electrical Shops
+            Built for Plumbing, HVAC & Electrical Contractors
           </div>
           
-          <h1 className="text-4xl sm:text-6xl md:text-7xl font-black text-white tracking-tight leading-[1.1] mb-6">
-            Never miss another <br className="hidden sm:block" />
+          <h1 className="text-4xl sm:text-6xl md:text-7xl font-black text-white tracking-tight leading-[1.08] mb-6">
+            Get 5x More Google Reviews & <br className="hidden sm:block" />
             <span className="text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-blue-500">
-              $1,500 service job.
+              Never Miss a $1,500 Call.
             </span>
           </h1>
           
           <p className="text-base sm:text-lg text-slate-400 max-w-2xl mx-auto mb-10 leading-relaxed">
-            When homeowners hit voicemail after 5 PM, they dial your competitor within 2 minutes. Pathu.Ai answers your missed calls 24/7, triages urgent emergencies, and texts callers your booking calendar instantly.
+            Automatically text finished jobs to capture 5-star Google reviews in 30 seconds, auto-rebook past clients every 6–12 months, and let our 24/7 AI Voice Receptionist answer your missed calls.
           </p>
 
-          {/* Interactive Live Phone Call Box (The "Test Receptionist" Hook) */}
-          <div className="w-full max-w-md mx-auto p-6 sm:p-7 rounded-3xl bg-slate-900/90 border border-slate-800 shadow-[0_0_50px_rgba(34,211,238,0.1)] mb-10 text-center">
-            <span className="text-xs font-black text-cyan-400 uppercase tracking-widest block mb-1">
-              Live Phone Demo
-            </span>
-            <h3 className="text-lg font-bold text-white mb-4">
-              Test the AI receptionist right now from your phone
-            </h3>
+          {/* Dual Value Showcase: Live Phone Demo + $97 Starter Entry */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-4xl mx-auto mb-12 text-left">
             
-            <a 
-              href="tel:+13019006449"
-              className="w-full py-4 px-6 bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-black text-lg rounded-2xl shadow-xl shadow-cyan-900/40 flex items-center justify-center gap-3 transition-all transform active:scale-95"
-            >
-              <PhoneCall className="w-5 h-5 animate-pulse" /> 
-              Call (301) 900-6449
-            </a>
-            <p className="text-xs text-slate-400 mt-3 leading-normal">
-              Tap to dial. Pretend your basement is flooding and hear how Ruth qualifies the job and texts you our schedule link.
-            </p>
+            {/* Card 1: The $97/mo Review & Rebook Trojan Horse */}
+            <div className="p-7 rounded-3xl bg-slate-900/90 border border-slate-800 flex flex-col justify-between shadow-xl">
+              <div>
+                <div className="flex items-center justify-between mb-3">
+                  <span className="text-xs font-black text-amber-400 uppercase tracking-widest">
+                    Starter Tier • $97/mo
+                  </span>
+                  <Star className="w-5 h-5 text-amber-400" />
+                </div>
+                <h3 className="text-xl font-black text-white mb-2">
+                  AI Google Review & 6–12 Mo Rebooking Bot
+                </h3>
+                <p className="text-xs text-slate-400 leading-relaxed mb-4">
+                  Outrank competitors with 100+ reviews. Texts customers right after a job wraps up for a 30-second Google review, then automatically texts them 6–12 months later to book repeat work.
+                </p>
+                <div className="space-y-2 text-xs text-slate-300 mb-6">
+                  <div className="flex items-center gap-2"><Check className="w-4 h-4 text-emerald-400" /> 1-Click CSV Import for Past Customer Lists</div>
+                  <div className="flex items-center gap-2"><Check className="w-4 h-4 text-emerald-400" /> 1 Extra Job Pays For Your Entire Year</div>
+                </div>
+              </div>
+              <Link
+                href="/pricing"
+                className="w-full py-3.5 px-5 bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-sm rounded-xl flex items-center justify-center gap-2 transition-all"
+              >
+                Start 14-Day Free Trial ($97/mo) <ArrowRight className="w-4 h-4" />
+              </Link>
+            </div>
+
+            {/* Card 2: The 24/7 Live Voice AI Demo */}
+            <div className="p-7 rounded-3xl bg-slate-900/90 border-2 border-cyan-500/50 flex flex-col justify-between shadow-[0_0_40px_rgba(34,211,238,0.12)]">
+              <div>
+                <div className="flex items-center justify-between mb-3">
+                  <span className="text-xs font-black text-cyan-400 uppercase tracking-widest">
+                    Pro Suite • Live Phone Test
+                  </span>
+                  <PhoneCall className="w-5 h-5 text-cyan-400" />
+                </div>
+                <h3 className="text-xl font-black text-white mb-2">
+                  Test Our 24/7 AI Voice Receptionist
+                </h3>
+                <p className="text-xs text-slate-400 leading-relaxed mb-6">
+                  Tap below to call our live AI receptionist right from your phone. Pretend your basement is flooding and watch how Ruth qualifies the emergency and texts your phone a Cal.com booking link.
+                </p>
+              </div>
+              <div>
+                <a 
+                  href="tel:+13019006449"
+                  className="w-full py-3.5 px-5 bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-black text-sm rounded-xl shadow-lg shadow-cyan-900/40 flex items-center justify-center gap-2 transition-all"
+                >
+                  <PhoneCall className="w-4 h-4 animate-pulse" /> Call Demo: (301) 900-6449
+                </a>
+              </div>
+            </div>
+
           </div>
 
-          {/* Secondary Actions */}
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-            <Link 
-              href="/login" 
-              className="w-full sm:w-auto px-8 py-4 bg-cyan-600 hover:bg-cyan-500 text-white font-black rounded-2xl transition-all shadow-lg shadow-cyan-900/20 flex items-center justify-center gap-2 text-base"
-            >
-              Install on Your Business Line <ArrowRight className="w-4 h-4" />
-            </Link>
+          <div className="flex items-center justify-center gap-4">
             <button 
               onClick={() => setIsChatOpen(true)}
-              className="w-full sm:w-auto px-8 py-4 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-bold rounded-2xl transition-all flex items-center justify-center gap-2 text-base"
+              className="px-6 py-3 bg-slate-800/80 hover:bg-slate-800 text-slate-300 border border-slate-700 font-bold rounded-xl transition-all flex items-center gap-2 text-sm cursor-pointer"
             >
-              <MessageSquare className="w-5 h-5 text-cyan-400" /> 
-              Try Web Chat Demo
+              <MessageSquare className="w-4 h-4 text-cyan-400" /> 
+              Questions? Chat with Pathu AI
             </button>
           </div>
         </div>
@@ -154,27 +189,27 @@ export default function LandingPage() {
       {/* Feature Grid */}
       <section className="border-t border-slate-800/60 bg-slate-900/30 py-20">
         <div className="max-w-6xl mx-auto px-6 grid grid-cols-1 md:grid-cols-3 gap-8">
-          <div className="p-8 rounded-3xl bg-slate-800/30 border border-slate-800 hover:border-slate-700 transition-colors">
+          <div className="p-8 rounded-3xl bg-slate-800/30 border border-slate-800">
+            <Star className="w-8 h-8 text-amber-400 mb-5" />
+            <h3 className="text-lg font-bold text-white mb-2">30-Second Review Promoter</h3>
+            <p className="text-slate-400 text-sm leading-relaxed">
+              Automatically texts customers right after the job is done, thanking them and asking for a quick 30-second Google review so you dominate local search.
+            </p>
+          </div>
+
+          <div className="p-8 rounded-3xl bg-slate-800/30 border border-slate-800">
+            <Repeat className="w-8 h-8 text-emerald-400 mb-5" />
+            <h3 className="text-lg font-bold text-white mb-2">6–12 Month Client Rebooking</h3>
+            <p className="text-slate-400 text-sm leading-relaxed">
+              Never let past customers forget your name. Automatically texts past clients every 6 or 12 months to schedule seasonal tune-ups and repeat jobs.
+            </p>
+          </div>
+
+          <div className="p-8 rounded-3xl bg-slate-800/30 border border-slate-800">
             <PhoneCall className="w-8 h-8 text-cyan-400 mb-5" />
-            <h3 className="text-lg font-bold text-white mb-2">24/7 Zero Missed Calls</h3>
+            <h3 className="text-lg font-bold text-white mb-2">24/7 AI Voice Receptionist</h3>
             <p className="text-slate-400 text-sm leading-relaxed">
-              Answers after-hours, weekends, and while your team is on job sites so you never drop an emergency estimate to a competitor.
-            </p>
-          </div>
-
-          <div className="p-8 rounded-3xl bg-slate-800/30 border border-slate-800 hover:border-slate-700 transition-colors">
-            <Zap className="w-8 h-8 text-cyan-400 mb-5" />
-            <h3 className="text-lg font-bold text-white mb-2">Instant SMS Booking</h3>
-            <p className="text-slate-400 text-sm leading-relaxed">
-              The AI automatically texts callers your Cal.com scheduling link as soon as they hang up, booking jobs directly onto your calendar.
-            </p>
-          </div>
-
-          <div className="p-8 rounded-3xl bg-slate-800/30 border border-slate-800 hover:border-slate-700 transition-colors">
-            <ShieldCheck className="w-8 h-8 text-cyan-400 mb-5" />
-            <h3 className="text-lg font-bold text-white mb-2">Owner Emergency Alerts</h3>
-            <p className="text-slate-400 text-sm leading-relaxed">
-              Triages urgent issues (burst pipes, no heat, electrical hazards) and sends an immediate SMS notification straight to the owner's cell.
+              Answers after-hours and overflow calls in 2 rings, triages emergencies, and texts callers your Cal.com scheduling link while you're on the job.
             </p>
           </div>
         </div>
@@ -184,8 +219,6 @@ export default function LandingPage() {
       {isChatOpen && (
         <div className="fixed bottom-6 right-6 z-50 w-full max-w-md animate-in fade-in slide-in-from-bottom-5 duration-200">
           <div className="rounded-3xl bg-slate-900 border border-slate-700 shadow-2xl backdrop-blur-2xl overflow-hidden flex flex-col h-[500px]">
-            
-            {/* Header */}
             <div className="bg-slate-800 px-5 py-4 border-b border-slate-700 flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <div className="w-3 h-3 rounded-full bg-emerald-500 animate-pulse" />
@@ -204,7 +237,6 @@ export default function LandingPage() {
               </button>
             </div>
 
-            {/* Messages */}
             <div className="flex-1 p-4 overflow-y-auto space-y-3 bg-slate-950/60">
               {messages.map((m, i) => (
                 <div key={i} className={`flex gap-2.5 ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
@@ -235,13 +267,12 @@ export default function LandingPage() {
               )}
             </div>
 
-            {/* Input Form */}
             <form onSubmit={sendMessage} className="p-3 bg-slate-900 border-t border-slate-800 flex gap-2">
               <input 
                 type="text" 
                 value={input} 
                 onChange={(e) => setInput(e.target.value)} 
-                placeholder="Type an issue (e.g., pipe burst in basement)..." 
+                placeholder="Ask about our $97 Review Bot or 24/7 Voice AI..." 
                 className="flex-1 bg-slate-800 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500 transition-colors"
               />
               <button 
@@ -252,7 +283,6 @@ export default function LandingPage() {
                 <Send className="w-4 h-4" />
               </button>
             </form>
-
           </div>
         </div>
       )}

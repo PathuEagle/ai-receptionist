@@ -8,7 +8,7 @@ export async function POST(req: Request) {
     const { action, payload } = await req.json();
     
     // THE FIX: Switch back to the working lite model to bypass both the 404 and 503 errors
-    const model = genAI.getGenerativeModel({ model: 'gemini-flash-lite-latest' });
+    const model = genAI.getGenerativeModel({model: 'gemini-3.1-flash-lite' });
 
     switch (action) {
       // UPGRADED: Missed Call SMS with Language & Sentiment Detection

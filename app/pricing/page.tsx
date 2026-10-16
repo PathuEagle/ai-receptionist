@@ -8,10 +8,11 @@ import {
   ShieldCheck, 
   Sparkles, 
   ArrowLeft,
-  CheckCircle,
-  XCircle,
   AlertCircle,
-  Loader2
+  Loader2,
+  Lock,
+  Star,
+  Repeat
 } from 'lucide-react';
 import { createClient } from '@supabase/supabase-js';
 
@@ -22,51 +23,59 @@ const supabase = createClient(supabaseUrl, supabaseKey);
 const PRICING_TIERS = [
   {
     id: 'starter',
-    name: 'Speed-to-Lead',
+    name: 'Review & Rebook Bot',
     stripeLabel: '(Starter Tier)',
-    subtitle: 'Stop losing missed calls to the next guy on Google.',
+    subtitle: 'Skyrocket your Google reviews in 30 seconds and auto-rebook past clients every 6–12 months.',
     price: 97,
     highlight: false,
-    badge: null,
+    badge: 'FASTEST ROI • 1 JOB PAYS FOR A YEAR',
     features: [
-      'Instant Missed Call Text-Back',
-      'Multi-Language AI Triage',
-      'Emergency Sentiment Tagging',
-      'Real-time Lead Pipeline Dashboard',
-      'Pay-as-you-go voice ($0.15/min)'
+      'Instant Post-Job Google Review SMS Promoter',
+      'Automated 6–12 Month Past Client Rebooking Texts',
+      '1-Click Past Client CSV Upload (Jobber, QuickBooks, Excel)',
+      '10-Second Mobile Quick-Add Job Portal',
+      'AI Google Review Reply Responder Studio'
     ],
+    lockedFeatures: [
+      '24/7 Live AI Voice Receptionist (Pro)',
+      'Real-Time Call Triage & Leads Pipeline (Pro)',
+      'Instant Cal.com Missed-Call SMS Booking (Pro)'
+    ]
   },
   {
     id: 'pro',
-    name: 'Closing Engine',
+    name: '24/7 AI Voice Receptionist',
     stripeLabel: '(Pro Tier)',
-    subtitle: 'Automate your follow-ups and close dead quotes.',
+    subtitle: 'Everything in Starter + our 24/7 human-like AI receptionist that answers calls & books jobs.',
     price: 297,
     highlight: true,
-    badge: 'MOST POPULAR IN DC / METRO',
+    badge: 'MOST POPULAR • COMPLETE FRONT DESK',
     features: [
-      'Everything in Speed-to-Lead',
-      'Day 2, 5, 10 Estimate Follow-ups',
-      'AI Review Responder Studio',
-      'Social Media Before/After Generator',
-      'Custom Voice Calibration'
+      'Everything in Review & Rebook Bot Included',
+      '24/7 Live AI Voice Receptionist (Natural Neural Voice)',
+      'Instant Cal.com Booking Link SMS on Call Hangup',
+      'Unlocked Live Lead Pipeline & Call Triage Dashboard',
+      'Emergency Detection & Instant Owner SMS Alerts',
+      'AI Auto-Quoting & Estimate Engine'
     ],
+    lockedFeatures: []
   },
   {
     id: 'elite',
     name: 'Command Center',
     stripeLabel: '(Elite Tier)',
-    subtitle: 'Full CRM backend and automated invoicing.',
+    subtitle: 'Full multi-location dispatch, custom pricebooks, and enterprise CRM integration.',
     price: 497,
     highlight: false,
     badge: 'MULTI-LOCATION',
     features: [
-      'Everything in Closing Engine',
+      'Everything in 24/7 AI Voice Receptionist',
       'Multi-Location Dispatch Dashboard',
       'Custom PDF Pricebook AI Ingestion',
       'Custom CRM Webhook Integration',
       'Dedicated Account Engineer'
     ],
+    lockedFeatures: []
   },
 ];
 
@@ -112,7 +121,6 @@ export default function PricingPage() {
 
     setLoadingPlan(planId);
     try {
-      // Grab authenticated user so we pass actual user metadata to checkout
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) {
         setErrorMessage('You must be logged in to select a plan.');
@@ -181,15 +189,15 @@ export default function PricingPage() {
           </div>
         </div>
 
-        <div className="text-center max-w-2xl mx-auto mb-16">
+        <div className="text-center max-w-3xl mx-auto mb-16">
           <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-cyan-950/60 border border-cyan-800/40 text-cyan-400 text-xs font-semibold uppercase tracking-wider mb-4">
             <Sparkles className="w-3.5 h-3.5" /> High-ROI Trade Infrastructure
           </div>
           <h1 className="text-4xl md:text-5xl font-black text-white tracking-tight">
-            Stop Losing $1,000+ Jobs to Missed Calls.
+            One Extra Job Pays For Your Entire Year.
           </h1>
           <p className="text-slate-400 mt-4 text-base leading-relaxed">
-            Traditional marketing agencies charge thousands for basic automation. One saved water heater repair or emergency HVAC dispatch covers your Pathu.Ai membership for the entire month.
+            Start with our $97/mo Review & Rebooking Bot to outrank local competitors on Google Maps and reactivate past customers, or unlock our 24/7 AI Voice Receptionist so you never miss an emergency call.
           </p>
         </div>
 
@@ -231,7 +239,11 @@ export default function PricingPage() {
                     Current Active Plan
                   </div>
                 ) : tier.badge ? (
-                  <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 bg-gradient-to-r from-cyan-500 to-blue-600 text-slate-950 font-black text-[10px] tracking-widest px-3.5 py-1 rounded-full uppercase shadow-md whitespace-nowrap">
+                  <div className={`absolute -top-3.5 left-1/2 -translate-x-1/2 font-black text-[10px] tracking-widest px-3.5 py-1 rounded-full uppercase shadow-md whitespace-nowrap ${
+                    tier.highlight 
+                      ? 'bg-gradient-to-r from-cyan-500 to-blue-600 text-slate-950' 
+                      : 'bg-emerald-500/20 border border-emerald-500/40 text-emerald-300'
+                  }`}>
                     {tier.badge}
                   </div>
                 ) : null}
@@ -241,7 +253,7 @@ export default function PricingPage() {
                     <h3 className="text-xl font-bold text-white">{tier.name}</h3>
                     <span className="text-xs font-mono text-cyan-400/80">{tier.stripeLabel}</span>
                   </div>
-                  <p className="text-xs text-slate-400 mt-2 min-h-[36px]">{tier.subtitle}</p>
+                  <p className="text-xs text-slate-400 mt-2 min-h-[36px] leading-relaxed">{tier.subtitle}</p>
 
                   <div className="mt-6 mb-6">
                     <div className="flex items-baseline gap-1">
@@ -253,11 +265,22 @@ export default function PricingPage() {
 
                   <div className="space-y-3 pt-6 border-t border-slate-800/80">
                     {tier.features.map((feature, idx) => (
-                      <div key={idx} className="flex items-start gap-3 text-xs text-slate-300">
+                      <div key={idx} className="flex items-start gap-3 text-xs text-slate-200">
                         <Check className="w-4 h-4 text-cyan-400 shrink-0 mt-0.5" />
                         <span>{feature}</span>
                       </div>
                     ))}
+
+                    {tier.lockedFeatures && tier.lockedFeatures.length > 0 && (
+                      <div className="pt-3 mt-3 border-t border-slate-800/60 space-y-2.5">
+                        {tier.lockedFeatures.map((locked, lIdx) => (
+                          <div key={lIdx} className="flex items-start gap-3 text-xs text-slate-500">
+                            <Lock className="w-3.5 h-3.5 text-slate-600 shrink-0 mt-0.5" />
+                            <span>{locked}</span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 </div>
 
@@ -292,19 +315,19 @@ export default function PricingPage() {
         {/* Trust Badges */}
         <div className="mt-20 grid grid-cols-1 md:grid-cols-3 gap-6 text-center pt-16 border-t border-slate-800/60">
           <div className="p-6 rounded-2xl bg-[#0F172A]/40 border border-slate-800/60">
-            <ShieldCheck className="w-6 h-6 text-cyan-400 mx-auto mb-3" />
-            <h4 className="text-sm font-bold text-white">Bank-Grade Encryption</h4>
-            <p className="text-xs text-slate-400 mt-2 leading-relaxed">Processed securely through Stripe. Your data and client lists are never shared.</p>
+            <Star className="w-6 h-6 text-amber-400 mx-auto mb-3" />
+            <h4 className="text-sm font-bold text-white">30-Second Google Review Flow</h4>
+            <p className="text-xs text-slate-400 mt-2 leading-relaxed">Automatically texts happy customers right after a job wraps up so you outrank local competitors on Google Maps.</p>
           </div>
           <div className="p-6 rounded-2xl bg-[#0F172A]/40 border border-slate-800/60">
-            <PhoneCall className="w-6 h-6 text-amber-400 mx-auto mb-3" />
-            <h4 className="text-sm font-bold text-white">No Hardware Required</h4>
-            <p className="text-xs text-slate-400 mt-2 leading-relaxed">Runs entirely in the cloud. Forwards calls seamlessly from your existing carrier.</p>
+            <Repeat className="w-6 h-6 text-emerald-400 mx-auto mb-3" />
+            <h4 className="text-sm font-bold text-white">Automated 6–12 Month Rebooking</h4>
+            <p className="text-xs text-slate-400 mt-2 leading-relaxed">Upload your past client list once. Pathu.Ai follows up automatically for seasonal tune-ups and repeat jobs.</p>
           </div>
           <div className="p-6 rounded-2xl bg-[#0F172A]/40 border border-slate-800/60">
-            <Sparkles className="w-6 h-6 text-emerald-400 mx-auto mb-3" />
-            <h4 className="text-sm font-bold text-white">Trained on Trade Scenarios</h4>
-            <p className="text-xs text-slate-400 mt-2 leading-relaxed">Pre-tuned out of the box for burst pipes, refrigerant leaks, and estimates.</p>
+            <PhoneCall className="w-6 h-6 text-cyan-400 mx-auto mb-3" />
+            <h4 className="text-sm font-bold text-white">Seamless 24/7 Voice Upgrade</h4>
+            <p className="text-xs text-slate-400 mt-2 leading-relaxed">Upgrade anytime with one click to unlock Ruth, your 24/7 AI voice receptionist that answers missed calls.</p>
           </div>
         </div>
 
