@@ -2,13 +2,15 @@ import DashboardClient from './DashboardClient';
 import { createClient } from '@supabase/supabase-js';
 import { cookies } from 'next/headers';
 
+export const dynamic = 'force-dynamic';
+
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
 const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '';
 const supabase = createClient(supabaseUrl, supabaseKey);
 
 export default async function DashboardPage() {
-  // Force dynamic rendering on each request
-  cookies();
+  // Force dynamic rendering on each request (await compatible with Next 14 & 15)
+  await cookies();
 
   // 1. Get session if available
   const { data: { session } } = await supabase.auth.getSession();
