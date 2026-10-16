@@ -2,13 +2,13 @@ import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import { stripe } from '../../../../../lib/stripe';
 import { headers } from 'next/headers';
-import twilio from 'twilio';
+import Telnyx from 'telnyx';
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
 const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '';
 const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
-const twilioClient = twilio(process.env.TWILIO_ACCOUNT_SID, process.env.TWILIO_AUTH_TOKEN);
+const telnyxClient = new Telnyx({ apiKey: process.env.TELNYX_API_KEY });
 
 export async function POST(req: Request) {
   const body = await req.text();
@@ -31,42 +31,58 @@ export async function POST(req: Request) {
     const session = event.data.object as any;
     const customerEmail = session.customer_email || session.customer_details?.email;
     const planId = session.metadata?.planId || session.metadata?.tier || 'starter';
-    const userId = session.metadata?.userId; // Recommended: pass userId in Stripe checkout metadata
+    const userId = session.metadata?.userId;
 
     let purchasedPhoneNumber = null;
+    const isFullVoice = planId === 'pro' || planId === 'elite';
 
-    // Only buy a dedicated Twilio number if they chose Pro or Elite (skip for Starter tier)
-    if (planId === 'pro' || planId === 'elite') {
-      try {
-        // Search for an available local number in the DMV area (e.g., 703 for NoVA / 202 for D.C.)
-        const availableNumbers = await twilioClient.availablePhoneNumbers('US')
-          .local
-          .list({ areaCode: '703', limit: 1 } as any);
+    try {
+      // 1. Search for an available local phone number in Telnyx (301 area code)
+      const availableNumbers = await (telnyxClient as any).availablePhoneNumbers.list({
+        filter: {
+          national_destination_code: '301',
+          features: ['sms'],
+        },
+        page: { size: 1 }
+      } as any);
 
-        if (availableNumbers.length > 0) {
-          const numberToBuy = availableNumbers[0].phoneNumber;
+      if (availableNumbers.data && availableNumbers.data.length > 0) {
+        const numberToBuy = availableNumbers.data[0].phone_number;
 
-          // Purchase the number and map its SMS webhook to your app
-          const purchased = await twilioClient.incomingPhoneNumbers.create({
-            phoneNumber: numberToBuy,
-            smsUrl: `${process.env.NEXT_PUBLIC_APP_URL}/api/twilio/incoming-sms`,
-            smsMethod: 'POST',
-          });
+        // 2. Purchase the number via Telnyx Number Orders API
+        const orderedNumber = await (telnyxClient as any).numberOrders.create({
+          phone_numbers: [{ phone_number: numberToBuy }],
+        });
 
-          purchasedPhoneNumber = purchased.phoneNumber;
+        const phoneId = orderedNumber.data?.phone_number_records?.[0]?.phone_number_id || orderedNumber.data?.id;
+
+        // 3. Configure routing based on tier
+        if (isFullVoice && process.env.TELNYX_CONNECTION_ID) {
+          // Pro / Elite: Full Voice + SMS Routing
+          await telnyxClient.phoneNumbers.update(phoneId, {
+            connection_id: process.env.TELNYX_CONNECTION_ID,
+            messaging_profile_id: process.env.TELNYX_MESSAGING_PROFILE_ID,
+          } as any);
+        } else {
+          // Starter ($97/mo): SMS-Only for Google Reviews & Rebooking
+          await telnyxClient.phoneNumbers.update(phoneId, {
+            messaging_profile_id: process.env.TELNYX_MESSAGING_PROFILE_ID,
+          } as any);
         }
-      } catch (twilioErr: any) {
-        console.error("Failed to provision Twilio phone number:", twilioErr.message);
+        purchasedPhoneNumber = numberToBuy;
       }
+    } catch (telnyxErr: any) {
+      console.error("Failed to provision Telnyx phone number:", telnyxErr.message);
     }
 
-    // Update company settings in Supabase using userId if available, otherwise fallback to customer email
+    // Update company settings in Supabase
     const query = supabase
       .from('company_settings')
       .update({ 
         subscription_status: 'active',
         subscription_tier: planId,
-        ...(purchasedPhoneNumber ? { twilio_phone_number: purchasedPhoneNumber } : {})
+        phone_type: isFullVoice ? 'full_voice' : 'sms_only',
+        ...(purchasedPhoneNumber ? { phone_number: purchasedPhoneNumber } : {})
       });
 
     if (userId) {
