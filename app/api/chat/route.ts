@@ -50,7 +50,7 @@ export async function POST(request: Request) {
 
  // 3. Generate true conversational AI response using Gemini with full context
     const response = await ai.models.generateContent({
-      model: 'gemini-3.8-flash', // Updated to the active model version
+      model: 'gemini-3.1-flash-lite', // Updated to the active model version
       contents: [
         {
           role: 'user',
