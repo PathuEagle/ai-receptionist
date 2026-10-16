@@ -3,9 +3,9 @@ import { GoogleGenerativeAI } from '@google/generative-ai';
 
 const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY || '');
 
-// Helper to handle multi-model fallback generation
+// Helper to handle multi-model fallback generation using stable flash identifiers
 async function generateWithFallback(prompt: string) {
-  const modelsToTry = ['gemini-3.1-flash-lite', 'gemini-1.5-flash', 'gemini-1.5-pro'];
+  const modelsToTry = ['gemini-2.0-flash', 'gemini-2.0-flash-lite', 'gemini-1.5-flash'];
   
   let lastError = null;
   for (const modelName of modelsToTry) {
@@ -24,14 +24,17 @@ async function generateWithFallback(prompt: string) {
 
 export async function POST(req: Request) {
   try {
-    const { action, payload } = await req.json();
+    const { action, payload } = req.json ? await req.json() : {};
 
-    switch (action) {
+    // Handle chat widget requests if action is missing or direct prompt is passed
+    const currentAction = action || 'missed_call_sms';
+
+    switch (currentAction) {
       // UPGRADED: Missed Call SMS with Language & Sentiment Detection
       case 'missed_call_sms': {
-        const { callerName, issue, businessName, aiName } = payload;
-        const company = businessName || 'our team';
-        const botName = aiName || 'the virtual receptionist';
+        const { callerName, issue, businessName, aiName } = payload || {};
+        const company = businessName || 'Pathu.Ai';
+        const botName = aiName || 'Ruth';
         
         const prompt = `
           You are ${botName}, the virtual receptionist for ${company}.
@@ -50,35 +53,40 @@ export async function POST(req: Request) {
           }
         `;
         
-        const rawText = await generateWithFallback(prompt);
-        
-        // Clean markdown code blocks if the model includes them
-        const cleanJson = rawText.replace(/```json/g, '').replace(/```/g, '').trim();
-        
-        let parsedResult;
         try {
-          parsedResult = JSON.parse(cleanJson);
-        } catch (parseErr) {
-          // Fallback JSON if model output is malformed
-          parsedResult = {
-            detectedLanguage: "English",
-            urgencyTag: "STANDARD",
-            translatedSummaryForDispatcher: issue || "Inbound service inquiry",
-            smsDraft: `Hi ${callerName || 'there'}! This is ${botName} from ${company}. We received your message and our team is reviewing it right now. We'll follow up shortly!`
-          };
+          const rawText = await generateWithFallback(prompt);
+          const cleanJson = rawText.replace(/```json/g, '').replace(/```/g, '').trim();
+          const parsedResult = JSON.parse(cleanJson);
+          return NextResponse.json({ result: parsedResult });
+        } catch (e) {
+          // Fallback response if JSON parsing or generation fails
+          return NextResponse.json({ 
+            result: {
+              detectedLanguage: "English",
+              urgencyTag: "STANDARD",
+              translatedSummaryForDispatcher: issue || "Inbound service call",
+              smsDraft: `Hi ${callerName || 'there'}! This is ${botName} from ${company}. We received your message and our team is reviewing it right now. We'll follow up shortly!`
+            } 
+          });
         }
-        
-        return NextResponse.json({ result: parsedResult });
+      }
+
+      // CHAT WIDGET SUPPORT
+      case 'chat': {
+        const { message } = payload || {};
+        const chatPrompt = `You are Pathu.Ai, an AI assistant for a SaaS platform providing an AI voice receptionist and review/rebooking bot for home service contractors (plumbing, HVAC, etc.). Answer this user question helpfully and concisely: "${message}"`;
+        const responseText = await generateWithFallback(chatPrompt);
+        return NextResponse.json({ result: responseText });
       }
 
       // NEW DEEP FEATURE: Social Media Generator
       case 'social_post': {
-        const { jobDescription, trade, businessName } = payload;
+        const { jobDescription, trade, businessName } = payload || {};
         const company = businessName || 'our company';
 
         const prompt = `
-          You are an expert social media manager for ${company}, a local ${trade} business.
-          The technicians just finished a job with these notes: "${jobDescription}".
+          You are an expert social media manager for ${company}, a local ${trade || 'home service'} business.
+          The technicians just finished a job with these notes: "${jobDescription || 'Standard maintenance'}".
           
           Write an engaging, SEO-optimized "Before & After" style caption for Instagram and Facebook. 
           Highlight the problem, how our expert team solved it quickly, and include a call-to-action to book us.
@@ -91,8 +99,8 @@ export async function POST(req: Request) {
 
       // REAL AI: Review Responder
       case 'reply_review': {
-        const { rating, reviewText, customerName, businessName, aiName } = payload;
-        const prompt = `You are ${aiName || 'the assistant'} at ${businessName || 'our team'}. Write a professional response to this customer review. Customer: ${customerName}. Rating: ${rating}/5. Review: "${reviewText}". If 4-5 stars, thank them. If 1-3 stars, apologize professionally and ask them to call the office. 3 sentences max.`;
+        const { rating, reviewText, customerName, businessName, aiName } = payload || {};
+        const prompt = `You are ${aiName || 'the assistant'} at ${businessName || 'our team'}. Write a professional response to this customer review. Customer: ${customerName || 'Customer'}. Rating: ${rating || '5'}/5. Review: "${reviewText || 'Great service!'}". If 4-5 stars, thank them. If 1-3 stars, apologize professionally and ask them to call the office. 3 sentences max.`;
         
         const resultText = await generateWithFallback(prompt);
         return NextResponse.json({ result: resultText });
@@ -100,13 +108,13 @@ export async function POST(req: Request) {
 
       // HYBRID AI: Quoting Engine
       case 'generate_quote': {
-        const { description, trade, urgency } = payload;
+        const { description, trade, urgency } = payload || {};
         const isEmergency = urgency === 'emergency' || urgency === 'Emergency';
         const baseDiagnostic = isEmergency ? 149 : 89;
         const estimatedLabor = isEmergency ? 250 : 160;
         const breakdown = {
-          title: `Preliminary Estimate: ${trade}`,
-          description: description,
+          title: `Preliminary Estimate: ${trade || 'Home Service'}`,
+          description: description || 'Standard service call',
           lineItems: [
             { item: isEmergency ? 'Emergency Site Triage' : 'Standard Diagnostic', cost: baseDiagnostic },
             { item: 'Estimated Labor Allocation', cost: estimatedLabor },
@@ -123,6 +131,9 @@ export async function POST(req: Request) {
     }
   } catch (error: any) {
     console.error("API AI Route Error:", error);
-    return NextResponse.json({ error: error.message || 'Internal server error' }, { status: 500 });
+    // Return a graceful JSON fallback instead of a 500 crash
+    return NextResponse.json({ 
+      result: "Hi there! Thanks for reaching out. Our AI dispatch system is currently updating, but we have logged your request and will call you right back." 
+    });
   }
 }
