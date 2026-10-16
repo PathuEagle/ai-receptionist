@@ -2,8 +2,9 @@
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { createClient } from '@supabase/supabase-js';
-import { Phone, Building, Briefcase, Calendar, Star, ArrowRight, Loader2, Repeat, Sparkles } from 'lucide-react';
+import { Phone, Building, Briefcase, Calendar, Star, ArrowRight, Repeat, Sparkles } from 'lucide-react';
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL || '',
@@ -81,72 +82,82 @@ export default function OnboardingPage() {
 
   if (fetching) {
     return (
-      <div className="min-h-screen bg-[#0A0A0B] text-[#FAFAFA] flex items-center justify-center font-sans">
-        <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center text-white font-black animate-spin">P</div>
-          <span className="text-sm font-medium text-[#A1A1AA]">Loading your workspace...</span>
+      <div className="min-h-screen bg-[#060B14] text-white flex items-center justify-center font-sans">
+        <div className="flex items-center gap-3.5 bg-[#0E1726] border border-[#1E293B] px-6 py-4 rounded-2xl shadow-2xl">
+          <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-600 to-[#00D2FF] flex items-center justify-center text-white font-black animate-spin">P</div>
+          <span className="text-sm font-bold text-white">Loading your workspace...</span>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-[#0A0A0B] text-[#FAFAFA] font-sans p-6 md:p-12 flex items-center justify-center relative overflow-hidden">
-      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[800px] h-[350px] bg-gradient-to-b from-blue-600/10 via-cyan-500/5 to-transparent blur-3xl pointer-events-none" />
+    <div className="min-h-screen bg-[#060B14] text-white font-sans p-6 md:p-12 flex items-center justify-center relative overflow-hidden">
+      {/* EchelonX Light Beam & Horizon Grid */}
+      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[3px] h-[360px] bg-gradient-to-b from-[#00D2FF] via-[#00D2FF]/40 to-transparent blur-[2px] pointer-events-none" />
+      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[700px] h-[300px] bg-[#00D2FF]/10 blur-[130px] pointer-events-none" />
 
       <div className="max-w-4xl w-full grid grid-cols-1 lg:grid-cols-12 gap-8 relative z-10 items-start">
         
         {/* Form Column */}
-        <div className="lg:col-span-7 bg-[#121214] border border-[#2A2A2F] rounded-2xl p-8 shadow-2xl">
+        <div className="lg:col-span-7 bg-[#0E1726]/95 border border-[#1E293B] rounded-2xl p-8 shadow-2xl">
           <div className="mb-8">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#1A1A1D] border border-[#2A2A2F] text-[#60A5FA] text-xs font-semibold uppercase tracking-wider mb-3">
-              <Sparkles className="w-3.5 h-3.5" /> Workspace Setup
+            <Link href="/dashboard" className="inline-flex items-center gap-2.5 mb-4">
+              <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-600 to-[#00D2FF] flex items-center justify-center font-black text-white text-sm">P</div>
+              <span className="text-base font-black text-white">Pathu <span className="text-[#00D2FF]">AI</span></span>
+            </Link>
+            <div className="block">
+              <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#00D2FF]/15 border border-[#00D2FF]/30 text-[#00D2FF] text-xs font-bold uppercase tracking-wider mb-3">
+                <Sparkles className="w-3.5 h-3.5" /> Workspace Configuration
+              </span>
             </div>
-            <h1 className="text-2xl font-bold text-white tracking-tight">Configure Your Business Line</h1>
-            <p className="text-[#A1A1AA] text-xs mt-1">This information personalizes your review requests and rebooking text messages.</p>
+            <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
+              Configure Your <span className="text-[#00D2FF]">Business Line</span>
+            </h1>
+            <p className="text-slate-400 text-xs mt-1">This information personalizes your review requests and rebooking text messages.</p>
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-5">
             <div>
-              <label className="block text-xs font-bold text-[#FAFAFA] uppercase tracking-wider mb-2">Company Name</label>
+              <label className="block text-xs font-bold text-slate-200 uppercase tracking-wider mb-2">Company Name</label>
               <div className="relative">
-                <Building className="absolute left-4 top-3.5 w-4 h-4 text-[#A1A1AA]" />
+                <Building className="absolute left-4 top-3.5 w-4 h-4 text-slate-400" />
                 <input 
                   type="text" 
                   required
                   value={companyName}
                   onChange={(e) => setCompanyName(e.target.value)}
                   placeholder="e.g. Apex Plumbing & Heating" 
-                  className="w-full bg-[#1A1A1D] border border-[#71717A] rounded-lg px-4 py-3 pl-11 text-sm text-white placeholder-[#A1A1AA] focus:outline-none focus:border-blue-600 transition-colors"
+                  className="w-full bg-[#060B14] border border-[#1E293B] rounded-lg px-4 py-3 pl-11 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-[#00D2FF] transition-colors"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-[#FAFAFA] uppercase tracking-wider mb-2">Assigned Business Phone Number</label>
+              <label className="block text-xs font-bold text-slate-200 uppercase tracking-wider mb-2">Assigned Business Phone Number</label>
               <div className="relative">
-                <Phone className="absolute left-4 top-3.5 w-4 h-4 text-[#A1A1AA]" />
+                <Phone className="absolute left-4 top-3.5 w-4 h-4 text-slate-400" />
                 <input 
                   type="text" 
                   required
                   value={phoneNumber}
                   onChange={(e) => setPhoneNumber(e.target.value)}
                   placeholder="e.g. +13019006449" 
-                  className="w-full bg-[#1A1A1D] border border-[#71717A] rounded-lg px-4 py-3 pl-11 text-sm text-white placeholder-[#A1A1AA] focus:outline-none focus:border-blue-600 transition-colors"
+                  className="w-full bg-[#060B14] border border-[#1E293B] rounded-lg px-4 py-3 pl-11 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-[#00D2FF] transition-colors"
                 />
               </div>
-              <p className="text-xs text-[#A1A1AA] mt-1">Must match your active Telnyx inbound number format.</p>
+              <p className="text-xs text-slate-400 mt-1">Must match your active Telnyx inbound number format.</p>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-bold text-[#FAFAFA] uppercase tracking-wider mb-2">Trade / Specialty</label>
+                <label className="block text-xs font-bold text-slate-200 uppercase tracking-wider mb-2">Trade / Specialty</label>
                 <div className="relative">
-                  <Briefcase className="absolute left-4 top-3.5 w-4 h-4 text-[#A1A1AA]" />
+                  <Briefcase className="absolute left-4 top-3.5 w-4 h-4 text-slate-400" />
                   <select 
                     value={tradeSpecialty}
                     onChange={(e) => setTradeSpecialty(e.target.value)}
-                    className="w-full bg-[#1A1A1D] border border-[#71717A] rounded-lg px-4 py-3 pl-11 text-sm text-white focus:outline-none focus:border-blue-600 transition-colors appearance-none"
+                    className="w-full bg-[#060B14] border border-[#1E293B] rounded-lg px-4 py-3 pl-11 text-sm text-white focus:outline-none focus:border-[#00D2FF] transition-colors appearance-none"
                   >
                     <option value="Plumbing">Plumbing</option>
                     <option value="HVAC">HVAC</option>
@@ -158,13 +169,13 @@ export default function OnboardingPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-[#FAFAFA] uppercase tracking-wider mb-2">Rebook Cycle</label>
+                <label className="block text-xs font-bold text-slate-200 uppercase tracking-wider mb-2">Rebook Cycle</label>
                 <div className="relative">
-                  <Repeat className="absolute left-4 top-3.5 w-4 h-4 text-[#A1A1AA]" />
+                  <Repeat className="absolute left-4 top-3.5 w-4 h-4 text-slate-400" />
                   <select 
                     value={rebookIntervalMonths}
                     onChange={(e) => setRebookIntervalMonths(Number(e.target.value))}
-                    className="w-full bg-[#1A1A1D] border border-[#71717A] rounded-lg px-4 py-3 pl-11 text-sm text-white focus:outline-none focus:border-blue-600 transition-colors appearance-none"
+                    className="w-full bg-[#060B14] border border-[#1E293B] rounded-lg px-4 py-3 pl-11 text-sm text-white focus:outline-none focus:border-[#00D2FF] transition-colors appearance-none"
                   >
                     <option value={3}>3 Months</option>
                     <option value={6}>6 Months</option>
@@ -185,35 +196,35 @@ export default function OnboardingPage() {
                   value={googleReviewUrl}
                   onChange={(e) => setGoogleReviewUrl(e.target.value)}
                   placeholder="https://g.page/r/your-shop/review" 
-                  className="w-full bg-[#1A1A1D] border border-[#71717A] rounded-lg px-4 py-3 pl-11 text-sm text-white placeholder-[#A1A1AA] focus:outline-none focus:border-blue-600 transition-colors"
+                  className="w-full bg-[#060B14] border border-[#1E293B] rounded-lg px-4 py-3 pl-11 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-[#00D2FF] transition-colors"
                 />
               </div>
-              <p className="text-xs text-[#A1A1AA] mt-1">Included in post-job text messages to capture 5-star Google reviews.</p>
+              <p className="text-xs text-slate-400 mt-1">Included in post-job text messages to capture 5-star Google reviews.</p>
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-[#FAFAFA] uppercase tracking-wider mb-2">Cal.com Booking Link (Optional)</label>
+              <label className="block text-xs font-bold text-slate-200 uppercase tracking-wider mb-2">Cal.com / Google Calendar Link (Optional)</label>
               <div className="relative">
-                <Calendar className="absolute left-4 top-3.5 w-4 h-4 text-[#A1A1AA]" />
+                <Calendar className="absolute left-4 top-3.5 w-4 h-4 text-slate-400" />
                 <input 
                   type="url" 
                   value={bookingUrl}
                   onChange={(e) => setBookingUrl(e.target.value)}
                   placeholder="https://cal.com/your-team/service-call" 
-                  className="w-full bg-[#1A1A1D] border border-[#71717A] rounded-lg px-4 py-3 pl-11 text-sm text-white placeholder-[#A1A1AA] focus:outline-none focus:border-blue-600 transition-colors"
+                  className="w-full bg-[#060B14] border border-[#1E293B] rounded-lg px-4 py-3 pl-11 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-[#00D2FF] transition-colors"
                 />
               </div>
-              <p className="text-xs text-[#A1A1AA] mt-1">Included in rebooking texts and AI voice receptionist SMS links.</p>
+              <p className="text-xs text-slate-400 mt-1">Included in rebooking texts and AI voice receptionist SMS links.</p>
             </div>
 
             <button 
               type="submit" 
               disabled={loading}
-              className="w-full py-4 bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white font-bold rounded-lg transition-all flex items-center justify-center gap-2 shadow-sm mt-6 cursor-pointer"
+              className="w-full py-4 bg-[#00D2FF] hover:bg-[#38E0FF] disabled:opacity-50 text-slate-950 font-black rounded-lg transition-all flex items-center justify-center gap-2 shadow-[0_0_25px_rgba(0,210,255,0.3)] mt-6 cursor-pointer"
             >
               {loading ? (
                 <div className="flex items-center gap-2">
-                  <div className="w-4 h-4 rounded bg-white flex items-center justify-center text-[10px] font-black text-blue-600 animate-spin">P</div> Saving Settings...
+                  <div className="w-4 h-4 rounded bg-blue-600 flex items-center justify-center text-[10px] font-black text-white animate-spin">P</div> Saving Settings...
                 </div>
               ) : (
                 <>Save Settings & Launch Dashboard <ArrowRight className="w-4 h-4" /></>
@@ -223,23 +234,23 @@ export default function OnboardingPage() {
         </div>
 
         {/* Live Preview Column */}
-        <div className="lg:col-span-5 bg-[#121214] border border-[#2A2A2F] rounded-2xl p-6 shadow-xl space-y-4">
-          <div className="flex items-center gap-2 text-xs font-bold text-[#60A5FA] uppercase tracking-wider">
+        <div className="lg:col-span-5 bg-[#0E1726]/95 border border-[#1E293B] rounded-2xl p-6 shadow-2xl space-y-4">
+          <div className="flex items-center gap-2 text-xs font-bold text-[#00D2FF] uppercase tracking-wider">
             <Sparkles className="w-4 h-4" /> Live SMS Preview
           </div>
-          <p className="text-xs text-[#A1A1AA]">This is exactly what your customers will receive after a completed service call:</p>
+          <p className="text-xs text-slate-400">This is exactly what your customers will receive after a completed service call:</p>
           
-          <div className="bg-[#0A0A0B] border border-[#2A2A2F] rounded-xl p-4 space-y-3 font-mono text-xs">
-            <div className="text-slate-500 text-[10px]">SMS • Just Now</div>
+          <div className="bg-[#060B14] border border-[#1E293B] rounded-xl p-4 space-y-3 font-mono text-xs">
+            <div className="text-slate-500 text-[10px]">SMS • Post-Job Review Prompt</div>
             <p className="text-slate-200 leading-relaxed font-sans">
-              "Hi Sam! Thanks for choosing <span className="text-cyan-400 font-semibold">{companyName || 'Apex Plumbing'}</span> today. Would you take 30 seconds to leave us a quick Google review? It helps our small team out immensely: <span className="text-blue-400 underline break-all">{googleReviewUrl || 'https://g.page/r/review'}</span>"
+              "Hi Sam! Thanks for choosing <span className="text-[#00D2FF] font-semibold">{companyName || 'Apex Plumbing'}</span> today. Would you take 30 seconds to leave us a quick Google review? It helps our small team out immensely: <span className="text-[#00D2FF] underline break-all">{googleReviewUrl || 'https://g.page/r/review'}</span>"
             </p>
           </div>
 
-          <div className="bg-[#0A0A0B] border border-[#2A2A2F] rounded-xl p-4 space-y-3 font-mono text-xs">
+          <div className="bg-[#060B14] border border-[#1E293B] rounded-xl p-4 space-y-3 font-mono text-xs">
             <div className="text-slate-500 text-[10px]">Automated Rebook SMS • in {rebookIntervalMonths} months</div>
             <p className="text-slate-200 leading-relaxed font-sans">
-              "Hi Sam, it's time for your {rebookIntervalMonths}-month check-up with <span className="text-cyan-400 font-semibold">{companyName || 'Apex Plumbing'}</span>! Book your tune-up in 30 seconds here: <span className="text-blue-400 underline break-all">{bookingUrl || 'https://cal.com/service'}</span>"
+              "Hi Sam, it's time for your {rebookIntervalMonths}-month check-up with <span className="text-[#00D2FF] font-semibold">{companyName || 'Apex Plumbing'}</span>! Book your tune-up in 30 seconds here: <span className="text-[#00D2FF] underline break-all">{bookingUrl || 'https://cal.com/service'}</span>"
             </p>
           </div>
         </div>
