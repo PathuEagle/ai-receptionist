@@ -19,10 +19,10 @@ export async function POST(request) {
       process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
     );
 
-    // 1. Look up company settings
-    let companyName = "your business";
+    // 1. Look up company settings for true multi-tenant branding
+    let companyName = "our service team";
     let ownerPhone = null;
-    let bookingUrl = "https://pathuai.site";
+    let bookingUrl = "https://cal.com";
 
     if (businessPhoneNumber) {
       try {
@@ -42,22 +42,22 @@ export async function POST(request) {
       }
     }
 
-    // 2. Answer with neural voice greeting and collect speech
+    // 2. Answer with a professional receptionist greeting
     if (eventType === 'call.initiated') {
       await telnyxClient.calls.actions.answer(callControlId);
 
       try {
         await telnyxClient.calls.actions.gatherUsingAI(callControlId, {
-          greeting: `Hi there! Thanks for calling ${companyName}. This is your live interactive AI receptionist demo. Go ahead and tell me what service or emergency you need help with!`,
+          greeting: `Thank you for calling ${companyName}. This is Ruth. Go ahead and describe the service or repair you need help with today.`,
           voice: 'AWS.Polly.Ruth-Neural',
           user_response_timeout_ms: 8000,
-          gather_ended_speech: `Got it! We have logged those details and just sent our instant scheduling link straight to your phone.`,
+          gather_ended_speech: `Got it, thank you. I've noted down your details and will have our dispatch team review this right away.`,
           parameters: {
             type: "object",
             properties: {
               service_issue: {
                 type: "string",
-                description: "The service problem or emergency described by the caller"
+                description: "The service problem or repair described by the caller"
               }
             },
             required: ["service_issue"]
@@ -66,14 +66,14 @@ export async function POST(request) {
       } catch (aiGatherErr) {
         console.error("gatherUsingAI fallback trigger:", aiGatherErr?.message || aiGatherErr);
         await telnyxClient.calls.actions.speak(callControlId, {
-          payload: `Hi there! Thanks for calling ${companyName}. Go ahead and describe your issue after the tone.`,
+          payload: `Thank you for calling ${companyName}. Please describe your service request after the tone.`,
           voice: 'AWS.Polly.Ruth-Neural',
           language: 'en-US'
         });
       }
     }
 
-    // 3. User finishes speaking -> Natural gemini-3.1-flash-lite conversational reply
+    // 3. User finishes speaking -> Natural gemini-3.1-flash-lite conversational response
     if (eventType === 'call.ai_gather.ended' || eventType === 'call.gather.ended') {
       const transcript = event.payload?.result?.service_issue || 
                          event.payload?.speech?.transcription || 
@@ -83,20 +83,20 @@ export async function POST(request) {
 
       if (transcript) {
         try {
-          const humanPrompt = `You are Ruth, an ultra-realistic, warm, and natural phone receptionist for ${companyName}.
+          const humanPrompt = `You are Ruth, a warm, professional, and empathetic phone receptionist for ${companyName}.
 The caller just said: "${transcript}".
 
 Guidelines:
-- Reply in 1 or 2 short, punchy sentences.
-- Speak naturally with human cadence (e.g., "Got it, oh absolutely...", "I hear you, we can definitely get someone out...").
-- Acknowledge their issue, confirm it's logged for the demo, and remind them that our booking link was just texted to their phone so they can install this on their line.`;
+- Reply in 1 or 2 short, natural sentences.
+- Speak conversationally (e.g., "I can definitely help with that...", "Got it, let me make sure our team gets right on that...").
+- Acknowledge their issue directly, reassure them that dispatch has been notified, and let them know you are texting them our online scheduling link.`;
 
           const geminiResponse = await ai.models.generateContent({
             model: 'gemini-3.1-flash-lite',
             contents: humanPrompt,
           });
 
-          const replyText = geminiResponse?.text || `Got it, I completely understand. We've logged this for ${companyName} and just texted you our link to install this on your line!`;
+          const replyText = geminiResponse?.text || `Got it, I completely understand. We've logged this for ${companyName} and just texted you our scheduling link to lock in your time!`;
 
           await telnyxClient.calls.actions.speak(callControlId, {
             payload: replyText,
@@ -106,7 +106,7 @@ Guidelines:
         } catch (geminiErr) {
           console.error("Gemini 3.1 Flash-Lite generation error:", geminiErr?.message || geminiErr);
           await telnyxClient.calls.actions.speak(callControlId, {
-            payload: `Got it! We've logged your request for ${companyName} and texted you our direct booking link.`,
+            payload: `Thank you. We have logged your request for ${companyName} and sent a booking link straight to your phone.`,
             voice: 'AWS.Polly.Ruth-Neural',
             language: 'en-US',
           });
@@ -114,24 +114,24 @@ Guidelines:
       }
     }
 
-    // 4. Call ended -> Extract triage data with gemini-3.1-flash-lite and dispatch demo SMS
+    // 4. Call ended -> Extract triage data using gemini-3.1-flash-lite and dispatch real client SMS
     if (eventType === 'call.hangup' || eventType === 'call.ended') {
       const customerPhoneNumber = event.payload?.from;
       const transcript = event.payload?.result?.service_issue || 
                          event.payload?.recording_url || 
-                         "Live demo call completed.";
+                         "Inbound service call completed.";
 
       if (customerPhoneNumber && businessPhoneNumber) {
         let callData = {
-          customer_name: "Prospect / Owner",
+          customer_name: "Valued Customer",
           location: "Not specified",
-          query_issue: "Interactive AI Demo Test",
+          query_issue: "General Service Request",
           content_summary: transcript,
-          triage_priority: "High"
+          triage_priority: "Medium"
         };
 
         try {
-          const extractionPrompt = `Analyze this service demo call context and extract into valid JSON with keys: customer_name (or null), location (or null), query_issue, content_summary, and triage_priority (Low, Medium, High, or Emergency). Context: "${transcript}"`;
+          const extractionPrompt = `Analyze this service call transcript and extract into valid JSON with keys: customer_name (or null), location (or null), query_issue, content_summary, and triage_priority (Low, Medium, High, or Emergency). Transcript: "${transcript}"`;
 
           const extractionResponse = await ai.models.generateContent({
             model: 'gemini-3.1-flash-lite',
@@ -163,13 +163,10 @@ Guidelines:
           console.error("Supabase write failed:", dbErr?.message || dbErr);
         }
 
-        // Send high-converting conversion SMS
-        const customerSmsText = `⚡ Pathu.Ai Live Demo Complete! 
-We logged your test issue: "${callData.content_summary}".
+        // Send a clean, professional customer text message with their booking link
+        const customerSmsText = `Thanks for calling ${companyName}! We received your request regarding: "${callData.content_summary}". 
 
-Imagine this answering your missed customer calls 24/7 and booking jobs on your calendar while you're on site.
-
-Want this installed on your business line this week? Schedule a 10-min setup call here: ${bookingUrl}`;
+You can pick a convenient appointment time directly on our calendar here: ${bookingUrl}`;
 
         try {
           await telnyxClient.messages.create({
@@ -181,13 +178,13 @@ Want this installed on your business line this week? Schedule a 10-min setup cal
           console.error("Telnyx Customer SMS error:", smsErr?.message || smsErr);
         }
 
-        // Owner alert SMS for high priority
+        // Owner alert SMS for high priority or emergency calls
         if ((callData.triage_priority === 'Emergency' || callData.triage_priority === 'High') && ownerPhone) {
           try {
             await telnyxClient.messages.create({
               from: businessPhoneNumber,
               to: ownerPhone,
-              text: `🚨 URGENT ALERT (${callData.triage_priority}): New call for ${companyName} from ${customerPhoneNumber}. Issue: ${callData.content_summary}.`,
+              text: `🚨 URGENT SERVICE ALERT (${callData.triage_priority}): New call for ${companyName} from ${customerPhoneNumber}. Issue: ${callData.content_summary}.`,
             });
           } catch (ownerSmsErr) {
             console.error("Telnyx Owner Alert SMS error:", ownerSmsErr?.message || ownerSmsErr);
