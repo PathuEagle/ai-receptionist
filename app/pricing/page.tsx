@@ -1,11 +1,11 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import Link from 'next/link';
 import { 
   Check, 
   Zap, 
   PhoneCall, 
-  ShieldCheck, 
   Sparkles, 
   ArrowLeft,
   AlertCircle,
@@ -172,31 +172,32 @@ export default function PricingPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#0B1120] text-slate-200 font-sans p-6 md:p-12 relative overflow-hidden pb-32">
-      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[700px] h-[350px] bg-gradient-to-b from-cyan-500/10 via-blue-600/5 to-transparent blur-3xl pointer-events-none" />
+    <div className="min-h-screen bg-[#0A0A0B] text-[#FAFAFA] font-sans p-6 md:p-12 relative overflow-hidden pb-32">
+      {/* Cyber Grid Atmosphere Background */}
+      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[900px] h-[400px] bg-gradient-to-b from-blue-600/15 via-cyan-500/10 to-transparent blur-3xl pointer-events-none" />
 
       <div className="max-w-6xl mx-auto relative z-10">
         <div className="flex items-center justify-between pb-8">
-          <a
+          <Link
             href="/dashboard"
-            className="flex items-center gap-2 text-xs font-mono text-cyan-400 hover:text-cyan-300 transition-colors uppercase tracking-wider"
+            className="flex items-center gap-2 text-xs font-mono text-[#60A5FA] hover:text-white transition-colors uppercase tracking-wider"
           >
             <ArrowLeft className="w-4 h-4" /> Back to Dashboard
-          </a>
+          </Link>
           <div className="flex items-center gap-2">
             <span className="h-2.5 w-2.5 rounded-full bg-emerald-400 animate-pulse" />
-            <span className="text-xs font-mono text-slate-400">14-Day Free Trial Available</span>
+            <span className="text-xs font-mono text-[#A1A1AA]">14-Day Free Trial Available</span>
           </div>
         </div>
 
         <div className="text-center max-w-3xl mx-auto mb-16">
-          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-cyan-950/60 border border-cyan-800/40 text-cyan-400 text-xs font-semibold uppercase tracking-wider mb-4">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#121214] border border-[#2A2A2F] text-[#60A5FA] text-xs font-semibold uppercase tracking-wider mb-4">
             <Sparkles className="w-3.5 h-3.5" /> High-ROI Trade Infrastructure
           </div>
-          <h1 className="text-4xl md:text-5xl font-black text-white tracking-tight">
+          <h1 className="text-4xl md:text-5xl font-extrabold text-white tracking-tight">
             One Extra Job Pays For Your Entire Year.
           </h1>
-          <p className="text-slate-400 mt-4 text-base leading-relaxed">
+          <p className="text-[#A1A1AA] mt-4 text-base leading-relaxed">
             Start with our $97/mo Review & Rebooking Bot to outrank local competitors on Google Maps and reactivate past customers, or unlock our 24/7 AI Voice Receptionist so you never miss an emergency call.
           </p>
         </div>
@@ -210,7 +211,7 @@ export default function PricingPage() {
                 <button 
                   onClick={handleCancelSubscription}
                   disabled={loadingPlan === 'cancelling'}
-                  className="px-4 py-2 bg-rose-500 hover:bg-rose-600 text-white font-bold text-xs rounded-xl transition-colors shadow-md cursor-pointer disabled:opacity-50"
+                  className="px-4 py-2 bg-rose-500 hover:bg-rose-600 text-white font-bold text-xs rounded-lg transition-colors shadow-md cursor-pointer disabled:opacity-50"
                 >
                   {loadingPlan === 'cancelling' ? 'Cancelling Subscription...' : 'Cancel Active Subscription'}
                 </button>
@@ -226,22 +227,22 @@ export default function PricingPage() {
             return (
               <div
                 key={tier.id}
-                className={`rounded-3xl p-8 flex flex-col justify-between transition-all relative ${
+                className={`rounded-2xl p-8 flex flex-col justify-between transition-all relative ${
                   isCurrentPlan
-                    ? 'bg-[#0F172A] border-2 border-cyan-400 ring-4 ring-cyan-500/20 shadow-[0_0_35px_rgba(34,211,238,0.25)] md:-translate-y-2'
+                    ? 'bg-[#121214] border-2 border-blue-500 ring-4 ring-blue-500/20 shadow-xl md:-translate-y-2'
                     : tier.highlight
-                    ? 'bg-[#0F172A] border-2 border-cyan-500/80 shadow-[0_0_35px_rgba(34,211,238,0.15)] md:-translate-y-2'
-                    : 'bg-[#0F172A]/70 border border-slate-800 hover:border-slate-700'
+                    ? 'bg-[#121214] border-2 border-blue-500/80 shadow-xl md:-translate-y-2'
+                    : 'bg-[#121214]/70 border border-[#2A2A2F] hover:border-[#71717A]'
                 }`}
               >
                 {isCurrentPlan ? (
-                  <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 bg-cyan-400 text-slate-950 font-black text-[10px] tracking-widest px-3.5 py-1 rounded-full uppercase shadow-md whitespace-nowrap">
+                  <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 bg-blue-600 text-white font-black text-[10px] tracking-widest px-3.5 py-1 rounded-full uppercase shadow-md whitespace-nowrap">
                     Current Active Plan
                   </div>
                 ) : tier.badge ? (
                   <div className={`absolute -top-3.5 left-1/2 -translate-x-1/2 font-black text-[10px] tracking-widest px-3.5 py-1 rounded-full uppercase shadow-md whitespace-nowrap ${
                     tier.highlight 
-                      ? 'bg-gradient-to-r from-cyan-500 to-blue-600 text-slate-950' 
+                      ? 'bg-gradient-to-r from-blue-600 to-cyan-500 text-white' 
                       : 'bg-emerald-500/20 border border-emerald-500/40 text-emerald-300'
                   }`}>
                     {tier.badge}
@@ -251,28 +252,28 @@ export default function PricingPage() {
                 <div>
                   <div className="flex items-center justify-between">
                     <h3 className="text-xl font-bold text-white">{tier.name}</h3>
-                    <span className="text-xs font-mono text-cyan-400/80">{tier.stripeLabel}</span>
+                    <span className="text-xs font-mono text-[#60A5FA]">{tier.stripeLabel}</span>
                   </div>
-                  <p className="text-xs text-slate-400 mt-2 min-h-[36px] leading-relaxed">{tier.subtitle}</p>
+                  <p className="text-xs text-[#A1A1AA] mt-2 min-h-[36px] leading-relaxed">{tier.subtitle}</p>
 
                   <div className="mt-6 mb-6">
                     <div className="flex items-baseline gap-1">
-                      <span className="text-4xl font-black text-white">${tier.price}</span>
-                      <span className="text-sm font-semibold text-slate-400">/ month</span>
+                      <span className="text-4xl font-extrabold text-white">${tier.price}</span>
+                      <span className="text-sm font-semibold text-[#A1A1AA]">/ month</span>
                     </div>
-                    <span className="text-[11px] font-mono text-cyan-400">Includes 14-day free trial</span>
+                    <span className="text-[11px] font-mono text-[#60A5FA]">Includes 14-day free trial</span>
                   </div>
 
-                  <div className="space-y-3 pt-6 border-t border-slate-800/80">
+                  <div className="space-y-3 pt-6 border-t border-[#2A2A2F]">
                     {tier.features.map((feature, idx) => (
-                      <div key={idx} className="flex items-start gap-3 text-xs text-slate-200">
-                        <Check className="w-4 h-4 text-cyan-400 shrink-0 mt-0.5" />
+                      <div key={idx} className="flex items-start gap-3 text-xs text-[#FAFAFA]">
+                        <Check className="w-4 h-4 text-blue-500 shrink-0 mt-0.5" />
                         <span>{feature}</span>
                       </div>
                     ))}
 
                     {tier.lockedFeatures && tier.lockedFeatures.length > 0 && (
-                      <div className="pt-3 mt-3 border-t border-slate-800/60 space-y-2.5">
+                      <div className="pt-3 mt-3 border-t border-[#2A2A2F]/60 space-y-2.5">
                         {tier.lockedFeatures.map((locked, lIdx) => (
                           <div key={lIdx} className="flex items-start gap-3 text-xs text-slate-500">
                             <Lock className="w-3.5 h-3.5 text-slate-600 shrink-0 mt-0.5" />
@@ -287,17 +288,17 @@ export default function PricingPage() {
                 <button
                   onClick={() => handleSubscribe(tier.id)}
                   disabled={loadingPlan === tier.id}
-                  className={`mt-8 w-full py-3.5 rounded-xl text-sm font-bold transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 ${
+                  className={`mt-8 w-full py-3.5 rounded-lg text-sm font-bold transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 ${
                     isCurrentPlan
-                      ? 'bg-slate-800 text-slate-400 border border-slate-700 cursor-not-allowed'
+                      ? 'bg-[#1A1A1D] text-[#A1A1AA] border border-[#2A2A2F] cursor-not-allowed'
                       : tier.highlight
-                      ? 'bg-amber-400 hover:bg-amber-300 text-slate-950 shadow-lg shadow-amber-400/20'
-                      : 'bg-cyan-600 hover:bg-cyan-500 text-white shadow-md shadow-cyan-900/30'
+                      ? 'bg-amber-400 hover:bg-amber-300 text-slate-950 shadow-md'
+                      : 'bg-blue-600 hover:bg-blue-500 text-white shadow-sm'
                   }`}
                 >
                   {loadingPlan === tier.id ? (
                     <>
-                      <Loader2 className="w-4 h-4 animate-spin" /> Redirecting...
+                      <div className="w-3 h-3 rounded-full bg-blue-600 flex items-center justify-center text-[7px] font-black text-white animate-spin">P</div> Redirecting...
                     </>
                   ) : isCurrentPlan ? (
                     'Active Plan'
@@ -313,21 +314,21 @@ export default function PricingPage() {
         </div>
 
         {/* Trust Badges */}
-        <div className="mt-20 grid grid-cols-1 md:grid-cols-3 gap-6 text-center pt-16 border-t border-slate-800/60">
-          <div className="p-6 rounded-2xl bg-[#0F172A]/40 border border-slate-800/60">
+        <div className="mt-20 grid grid-cols-1 md:grid-cols-3 gap-6 text-center pt-16 border-t border-[#2A2A2F]">
+          <div className="p-6 rounded-2xl bg-[#121214] border border-[#2A2A2F]">
             <Star className="w-6 h-6 text-amber-400 mx-auto mb-3" />
             <h4 className="text-sm font-bold text-white">30-Second Google Review Flow</h4>
-            <p className="text-xs text-slate-400 mt-2 leading-relaxed">Automatically texts happy customers right after a job wraps up so you outrank local competitors on Google Maps.</p>
+            <p className="text-xs text-[#A1A1AA] mt-2 leading-relaxed">Automatically texts happy customers right after a job wraps up so you outrank local competitors on Google Maps.</p>
           </div>
-          <div className="p-6 rounded-2xl bg-[#0F172A]/40 border border-slate-800/60">
+          <div className="p-6 rounded-2xl bg-[#121214] border border-[#2A2A2F]">
             <Repeat className="w-6 h-6 text-emerald-400 mx-auto mb-3" />
             <h4 className="text-sm font-bold text-white">Automated 6–12 Month Rebooking</h4>
-            <p className="text-xs text-slate-400 mt-2 leading-relaxed">Upload your past client list once. Pathu.Ai follows up automatically for seasonal tune-ups and repeat jobs.</p>
+            <p className="text-xs text-[#A1A1AA] mt-2 leading-relaxed">Upload your past client list once. Pathu.Ai follows up automatically for seasonal tune-ups and repeat jobs.</p>
           </div>
-          <div className="p-6 rounded-2xl bg-[#0F172A]/40 border border-slate-800/60">
-            <PhoneCall className="w-6 h-6 text-cyan-400 mx-auto mb-3" />
+          <div className="p-6 rounded-2xl bg-[#121214] border border-[#2A2A2F]">
+            <PhoneCall className="w-6 h-6 text-blue-500 mx-auto mb-3" />
             <h4 className="text-sm font-bold text-white">Seamless 24/7 Voice Upgrade</h4>
-            <p className="text-xs text-slate-400 mt-2 leading-relaxed">Upgrade anytime with one click to unlock Ruth, your 24/7 AI voice receptionist that answers missed calls.</p>
+            <p className="text-xs text-[#A1A1AA] mt-2 leading-relaxed">Upgrade anytime with one click to unlock Ruth, your 24/7 AI voice receptionist that answers missed calls.</p>
           </div>
         </div>
 
