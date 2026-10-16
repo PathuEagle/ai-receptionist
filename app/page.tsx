@@ -87,7 +87,7 @@ export default function LandingPage() {
 
           <div className="flex items-center gap-3">
             <a 
-              href="https://calendar.google.com/calendar/u/0/r/appointment"
+              href="https://calendar.app.google/JXDTMM8uyAmX7WXx9"
               target="_blank"
               rel="noopener noreferrer"
               className="px-5 py-2.5 bg-[#00D2FF] hover:bg-[#38E0FF] text-slate-950 text-sm font-black rounded-lg transition-all shadow-[0_0_20px_rgba(0,210,255,0.3)]"
@@ -137,7 +137,7 @@ export default function LandingPage() {
 
           <div className="mb-16">
             <a 
-              href="https://calendar.google.com/calendar/u/0/r/appointment"
+              href="https://calendar.app.google/JXDTMM8uyAmX7WXx9"
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-2.5 px-8 py-4 bg-[#00D2FF] hover:bg-[#38E0FF] text-slate-950 font-black text-sm rounded-xl transition-all shadow-[0_0_30px_rgba(0,210,255,0.4)] cursor-pointer"
@@ -295,7 +295,7 @@ export default function LandingPage() {
                   <li className="flex items-start gap-3"><span className="text-[#00D2FF] font-bold">+</span> Live in days, not months</li>
                 </ul>
                 <a 
-                  href="https://calendar.google.com/calendar/u/0/r/appointment" 
+                  href="https://calendar.app.google/JXDTMM8uyAmX7WXx9" 
                   target="_blank" 
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-2 px-7 py-4 bg-[#00D2FF] hover:bg-[#38E0FF] text-slate-950 font-black text-sm rounded-xl transition-all shadow-[0_0_25px_rgba(0,210,255,0.4)] cursor-pointer"

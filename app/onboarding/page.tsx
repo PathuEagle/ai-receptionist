@@ -114,7 +114,7 @@ export default function OnboardingPage() {
             <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
               Configure Your <span className="text-[#00D2FF]">Business Line</span>
             </h1>
-            <p className="text-slate-400 text-xs mt-1">This information personalizes your review requests and rebooking text messages.</p>
+            <p className="text-slate-400 text-xs mt-1">Set up your company details, review destinations, and your team's custom calendar booking link.</p>
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-5">
@@ -203,18 +203,18 @@ export default function OnboardingPage() {
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-200 uppercase tracking-wider mb-2">Cal.com / Google Calendar Link (Optional)</label>
+              <label className="block text-xs font-bold text-slate-200 uppercase tracking-wider mb-2">Your Company Booking / Calendar Link</label>
               <div className="relative">
                 <Calendar className="absolute left-4 top-3.5 w-4 h-4 text-slate-400" />
                 <input 
                   type="url" 
                   value={bookingUrl}
                   onChange={(e) => setBookingUrl(e.target.value)}
-                  placeholder="https://cal.com/your-team/service-call" 
+                  placeholder="https://cal.com/your-company or your calendar link" 
                   className="w-full bg-[#060B14] border border-[#1E293B] rounded-lg px-4 py-3 pl-11 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-[#00D2FF] transition-colors"
                 />
               </div>
-              <p className="text-xs text-slate-400 mt-1">Included in rebooking texts and AI voice receptionist SMS links.</p>
+              <p className="text-xs text-slate-400 mt-1">Your clients will use this link when booking service appointments via Ruth's texts and calls.</p>
             </div>
 
             <button 
@@ -236,9 +236,9 @@ export default function OnboardingPage() {
         {/* Live Preview Column */}
         <div className="lg:col-span-5 bg-[#0E1726]/95 border border-[#1E293B] rounded-2xl p-6 shadow-2xl space-y-4">
           <div className="flex items-center gap-2 text-xs font-bold text-[#00D2FF] uppercase tracking-wider">
-            <Sparkles className="w-4 h-4" /> Live SMS Preview
+            <Sparkles className="w-4 h-4" /> Live Client SMS Preview
           </div>
-          <p className="text-xs text-slate-400">This is exactly what your customers will receive after a completed service call:</p>
+          <p className="text-xs text-slate-400">This is how your company's calendar and review links will appear in automated texts sent to your homeowners:</p>
           
           <div className="bg-[#060B14] border border-[#1E293B] rounded-xl p-4 space-y-3 font-mono text-xs">
             <div className="text-slate-500 text-[10px]">SMS • Post-Job Review Prompt</div>
@@ -248,9 +248,9 @@ export default function OnboardingPage() {
           </div>
 
           <div className="bg-[#060B14] border border-[#1E293B] rounded-xl p-4 space-y-3 font-mono text-xs">
-            <div className="text-slate-500 text-[10px]">Automated Rebook SMS • in {rebookIntervalMonths} months</div>
+            <div className="text-slate-500 text-[10px]">Automated Rebook & Voice Call SMS</div>
             <p className="text-slate-200 leading-relaxed font-sans">
-              "Hi Sam, it's time for your {rebookIntervalMonths}-month check-up with <span className="text-[#00D2FF] font-semibold">{companyName || 'Apex Plumbing'}</span>! Book your tune-up in 30 seconds here: <span className="text-[#00D2FF] underline break-all">{bookingUrl || 'https://cal.com/service'}</span>"
+              "Hi Sam, thanks for calling <span className="text-[#00D2FF] font-semibold">{companyName || 'Apex Plumbing'}</span>! Book your service time directly on our calendar here: <span className="text-[#00D2FF] underline break-all">{bookingUrl || 'https://cal.com/your-company'}</span>"
             </p>
           </div>
         </div>
