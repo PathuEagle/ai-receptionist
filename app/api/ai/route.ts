@@ -1,15 +1,12 @@
 import { NextResponse } from 'next/server';
-import { GoogleGenerativeAI } from '@google/generative-ai';
+import { GoogleGenAI } from '@google/genai';
 
-const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY || '');
+// Initialize using the modern Google Gen AI SDK to fully support gemini-3.1-flash-lite
+const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY || '' });
 
 export async function POST(req: Request) {
   try {
     const { action, payload } = await req.json();
-    
-    // Use the stable, universally available production model
-    const model = genAI.getGenerativeModel({ model: 'gemini-1.5-flash' });
-
     const currentAction = action || 'missed_call_sms';
 
     switch (currentAction) {
@@ -35,8 +32,12 @@ export async function POST(req: Request) {
           }
         `;
         
-        const result = await model.generateContent(prompt);
-        const rawText = result.response.text();
+        const response = await ai.models.generateContent({
+          model: 'gemini-3.1-flash-lite',
+          contents: prompt,
+        });
+
+        const rawText = response.text || '';
         const cleanJson = rawText.replace(/```json/g, '').replace(/```/g, '').trim();
         const parsedResult = JSON.parse(cleanJson);
         
@@ -46,8 +47,13 @@ export async function POST(req: Request) {
       case 'chat': {
         const { message } = payload || {};
         const chatPrompt = `You are Pathu.Ai, an AI assistant for a SaaS platform providing an AI voice receptionist and review/rebooking bot for home service contractors (plumbing, HVAC, etc.). Answer this user question helpfully and concisely: "${message}"`;
-        const result = await model.generateContent(chatPrompt);
-        return NextResponse.json({ result: result.response.text().trim() });
+        
+        const response = await ai.models.generateContent({
+          model: 'gemini-3.1-flash-lite',
+          contents: chatPrompt,
+        });
+
+        return NextResponse.json({ result: response.text?.trim() || '' });
       }
 
       case 'social_post': {
@@ -63,16 +69,24 @@ export async function POST(req: Request) {
           Include 5-7 highly relevant hashtags. Use appropriate emojis. Do not use placeholder brackets.
         `;
 
-        const result = await model.generateContent(prompt);
-        return NextResponse.json({ result: result.response.text().trim() });
+        const response = await ai.models.generateContent({
+          model: 'gemini-3.1-flash-lite',
+          contents: prompt,
+        });
+
+        return NextResponse.json({ result: response.text?.trim() || '' });
       }
 
       case 'reply_review': {
         const { rating, reviewText, customerName, businessName, aiName } = payload || {};
         const prompt = `You are ${aiName || 'the assistant'} at ${businessName || 'our team'}. Write a professional response to this customer review. Customer: ${customerName || 'Customer'}. Rating: ${rating || '5'}/5. Review: "${reviewText || 'Great service!'}". If 4-5 stars, thank them. If 1-3 stars, apologize professionally and ask them to call the office. 3 sentences max.`;
         
-        const result = await model.generateContent(prompt);
-        return NextResponse.json({ result: result.response.text().trim() });
+        const response = await ai.models.generateContent({
+          model: 'gemini-3.1-flash-lite',
+          contents: prompt,
+        });
+
+        return NextResponse.json({ result: response.text?.trim() || '' });
       }
 
       case 'generate_quote': {
