@@ -3,34 +3,16 @@ import { GoogleGenerativeAI } from '@google/generative-ai';
 
 const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY || '');
 
-// Helper to handle multi-model fallback generation using stable flash identifiers
-async function generateWithFallback(prompt: string) {
-  const modelsToTry = ['gemini-2.0-flash', 'gemini-2.0-flash-lite', 'gemini-1.5-flash'];
-  
-  let lastError = null;
-  for (const modelName of modelsToTry) {
-    try {
-      const model = genAI.getGenerativeModel({ model: modelName });
-      const result = await model.generateContent(prompt);
-      const text = result.response.text();
-      if (text) return text.trim();
-    } catch (err: any) {
-      console.warn(`Model ${modelName} failed, trying next...`, err?.message);
-      lastError = err;
-    }
-  }
-  throw lastError || new Error('All AI models are currently unavailable.');
-}
-
 export async function POST(req: Request) {
   try {
-    const { action, payload } = req.json ? await req.json() : {};
+    const { action, payload } = await req.json();
+    
+    // Use the stable, universally available production model
+    const model = genAI.getGenerativeModel({ model: 'gemini-1.5-flash' });
 
-    // Handle chat widget requests if action is missing or direct prompt is passed
     const currentAction = action || 'missed_call_sms';
 
     switch (currentAction) {
-      // UPGRADED: Missed Call SMS with Language & Sentiment Detection
       case 'missed_call_sms': {
         const { callerName, issue, businessName, aiName } = payload || {};
         const company = businessName || 'Pathu.Ai';
@@ -53,33 +35,21 @@ export async function POST(req: Request) {
           }
         `;
         
-        try {
-          const rawText = await generateWithFallback(prompt);
-          const cleanJson = rawText.replace(/```json/g, '').replace(/```/g, '').trim();
-          const parsedResult = JSON.parse(cleanJson);
-          return NextResponse.json({ result: parsedResult });
-        } catch (e) {
-          // Fallback response if JSON parsing or generation fails
-          return NextResponse.json({ 
-            result: {
-              detectedLanguage: "English",
-              urgencyTag: "STANDARD",
-              translatedSummaryForDispatcher: issue || "Inbound service call",
-              smsDraft: `Hi ${callerName || 'there'}! This is ${botName} from ${company}. We received your message and our team is reviewing it right now. We'll follow up shortly!`
-            } 
-          });
-        }
+        const result = await model.generateContent(prompt);
+        const rawText = result.response.text();
+        const cleanJson = rawText.replace(/```json/g, '').replace(/```/g, '').trim();
+        const parsedResult = JSON.parse(cleanJson);
+        
+        return NextResponse.json({ result: parsedResult });
       }
 
-      // CHAT WIDGET SUPPORT
       case 'chat': {
         const { message } = payload || {};
         const chatPrompt = `You are Pathu.Ai, an AI assistant for a SaaS platform providing an AI voice receptionist and review/rebooking bot for home service contractors (plumbing, HVAC, etc.). Answer this user question helpfully and concisely: "${message}"`;
-        const responseText = await generateWithFallback(chatPrompt);
-        return NextResponse.json({ result: responseText });
+        const result = await model.generateContent(chatPrompt);
+        return NextResponse.json({ result: result.response.text().trim() });
       }
 
-      // NEW DEEP FEATURE: Social Media Generator
       case 'social_post': {
         const { jobDescription, trade, businessName } = payload || {};
         const company = businessName || 'our company';
@@ -93,20 +63,18 @@ export async function POST(req: Request) {
           Include 5-7 highly relevant hashtags. Use appropriate emojis. Do not use placeholder brackets.
         `;
 
-        const resultText = await generateWithFallback(prompt);
-        return NextResponse.json({ result: resultText });
+        const result = await model.generateContent(prompt);
+        return NextResponse.json({ result: result.response.text().trim() });
       }
 
-      // REAL AI: Review Responder
       case 'reply_review': {
         const { rating, reviewText, customerName, businessName, aiName } = payload || {};
         const prompt = `You are ${aiName || 'the assistant'} at ${businessName || 'our team'}. Write a professional response to this customer review. Customer: ${customerName || 'Customer'}. Rating: ${rating || '5'}/5. Review: "${reviewText || 'Great service!'}". If 4-5 stars, thank them. If 1-3 stars, apologize professionally and ask them to call the office. 3 sentences max.`;
         
-        const resultText = await generateWithFallback(prompt);
-        return NextResponse.json({ result: resultText });
+        const result = await model.generateContent(prompt);
+        return NextResponse.json({ result: result.response.text().trim() });
       }
 
-      // HYBRID AI: Quoting Engine
       case 'generate_quote': {
         const { description, trade, urgency } = payload || {};
         const isEmergency = urgency === 'emergency' || urgency === 'Emergency';
@@ -131,9 +99,6 @@ export async function POST(req: Request) {
     }
   } catch (error: any) {
     console.error("API AI Route Error:", error);
-    // Return a graceful JSON fallback instead of a 500 crash
-    return NextResponse.json({ 
-      result: "Hi there! Thanks for reaching out. Our AI dispatch system is currently updating, but we have logged your request and will call you right back." 
-    });
+    return NextResponse.json({ error: error.message || 'Internal server error' }, { status: 500 });
   }
 }
