@@ -42,9 +42,9 @@ export default function LandingPage() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ 
-          action: 'chat',
-          payload: { message: userMessage }
-        }),
+  action: 'chat',
+  payload: { message: userMessage, history: messages }
+}),
       });
       const data = await res.json();
 
