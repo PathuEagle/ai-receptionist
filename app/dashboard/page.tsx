@@ -1,44 +1,50 @@
 import DashboardClient from './DashboardClient';
 import { createClient } from '@supabase/supabase-js';
 import { cookies } from 'next/headers';
-import { redirect } from 'next/navigation';
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
 const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '';
 const supabase = createClient(supabaseUrl, supabaseKey);
 
 export default async function DashboardPage() {
-  const cookieStore = cookies(); // Force dynamic rendering
+  // Force dynamic rendering on each request
+  cookies();
 
-  // 1. Get the current user session (using cookie-based auth or headers if applicable)
-  // Note: Depending on your auth setup, you can also use supabase.auth.getUser()
+  // 1. Get session if available
   const { data: { session } } = await supabase.auth.getSession();
-
-  // If you are using cookies/server helpers or need to redirect unauthenticated users:
-  // (Uncomment if you want to enforce login guards here)
-  /*
-  if (!session) {
-    redirect('/login');
-  }
-  */
   const userId = session?.user?.id;
 
-  // 2. Fetch company settings for this specific user to find their assigned phone number
   let companySettings = null;
-  let businessPhone = null;
+  let businessPhone: string | null = null;
 
+  // 2. Fetch company settings for user, with fallback to active demo number
   if (userId) {
-    const { data: settingsData } = await supabase
+    const { data: userSettings } = await supabase
       .from('company_settings')
       .select('*')
       .eq('user_id', userId)
       .single();
-    
-    companySettings = settingsData;
-    businessPhone = settingsData?.phone_number;
+
+    if (userSettings) {
+      companySettings = userSettings;
+      businessPhone = userSettings.phone_number;
+    }
   }
 
-  // 3. Fetch call logs filtered exclusively for this business's phone number
+  // Fallback to active registered line if no session-linked record exists
+  if (!companySettings) {
+    const { data: defaultSettings } = await supabase
+      .from('company_settings')
+      .select('*')
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .single();
+
+    companySettings = defaultSettings || null;
+    businessPhone = defaultSettings?.phone_number || '+13019006449';
+  }
+
+  // 3. Fetch call logs from Supabase
   let callQuery = supabase
     .from('call_logs')
     .select('*')
@@ -51,16 +57,33 @@ export default async function DashboardPage() {
   const { data: realCalls, error } = await callQuery;
 
   if (error) {
-    console.error("Error fetching call logs:", error.message);
+    console.error('Error fetching call logs:', error.message);
   }
 
-  const displayLeads: any[] = [];
-  const mockCalls: any[] = realCalls || [];
+  const calls = realCalls || [];
+
+  // 4. Transform call_logs into the leads pipeline objects expected by DashboardClient
+  const displayLeads = calls.map((call: any) => ({
+    id: call.id,
+    name: call.customer_name && call.customer_name !== 'Caller' ? call.customer_name : 'Inbound Lead',
+    customer_name: call.customer_name || 'Inbound Lead',
+    phone: call.customer_phone,
+    customer_phone: call.customer_phone,
+    service_issue: call.query_issue || call.content_summary || 'Service Inquiry',
+    query_issue: call.query_issue || 'Service Inquiry',
+    content_summary: call.content_summary || 'Call logged via AI receptionist.',
+    summary: call.content_summary || 'Call logged via AI receptionist.',
+    priority: call.triage_priority || 'Routine',
+    triage_priority: call.triage_priority || 'Routine',
+    location: call.location || 'Not specified',
+    created_at: call.created_at,
+    status: (call.triage_priority === 'Emergency' || call.triage_priority === 'High') ? 'Urgent' : 'New'
+  }));
 
   return (
     <DashboardClient 
       initialLeads={displayLeads} 
-      initialCalls={mockCalls} 
+      initialCalls={calls} 
       userSettings={companySettings} 
     />
   );
