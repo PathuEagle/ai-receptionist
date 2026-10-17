@@ -1,10 +1,5 @@
 'use client';
 
-export const metadata = {
-  title: 'AI Receptionist & Missed Call Answering for Home Service Contractors | Pathu.Ai',
-  description: 'Stop losing plumbing, HVAC, and electrical jobs to missed calls. Pathu.Ai answers 24/7, captures intake info, and automates 5-star Google reviews in 30 seconds.',
-  keywords: 'missed call answering service, AI receptionist for HVAC, plumbing answering service, automated contractor booking',
-}
 import { useState } from 'react';
 import Link from 'next/link';
 import { 
@@ -20,6 +15,7 @@ import {
   Calendar,
   Mail
 } from 'lucide-react';
+import ComparisonAndFaq from '@/components/Comparisonandfaq';
 
 export default function LandingPage() {
   const [isChatOpen, setIsChatOpen] = useState(false);
@@ -47,9 +43,9 @@ export default function LandingPage() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ 
-  action: 'chat',
-  payload: { message: userMessage, history: messages }
-}),
+          action: 'chat',
+          payload: { message: userMessage, history: messages }
+        }),
       });
       const data = await res.json();
 
@@ -103,7 +99,7 @@ export default function LandingPage() {
         </div>
       </nav>
 
-      {/* Hero Section with Exact EchelonX Vertical Light Beam + Perspective Cyber Grid */}
+      {/* Hero Section */}
       <main className="relative overflow-hidden pt-20 pb-24">
         {/* Central Vertical Cyan Light Beam */}
         <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[3px] h-[440px] bg-gradient-to-b from-transparent via-[#00D2FF] to-[#00D2FF] blur-[1px] pointer-events-none" />
@@ -151,7 +147,6 @@ export default function LandingPage() {
             </a>
           </div>
 
-          {/* Exact EchelonX "Call Us / Call AI Agent" Center Box */}
           <div className="max-w-sm mx-auto p-8 rounded-2xl bg-[#0E1726]/95 border border-[#1E293B] shadow-[0_0_50px_rgba(0,0,0,0.8)] relative mb-20">
             <div className="w-16 h-16 rounded-full bg-gradient-to-br from-blue-500 to-blue-700 flex items-center justify-center mx-auto mb-4 text-white relative shadow-lg">
               <User className="w-8 h-8" />
@@ -210,7 +205,7 @@ export default function LandingPage() {
         </div>
       </main>
 
-      {/* EchelonX "Proven Results" Metrics Band */}
+      {/* Proven Results */}
       <section id="proven-results" className="border-t border-[#1E293B] bg-[#0A1120] py-20">
         <div className="max-w-6xl mx-auto px-6 text-center">
           <h2 className="text-3xl sm:text-5xl font-black text-white mb-3">
@@ -226,19 +221,16 @@ export default function LandingPage() {
               <div className="text-sm font-bold text-white mb-1">More Google Reviews</div>
               <p className="text-xs text-slate-400">Captured within 30 days of automated post-job SMS prompting.</p>
             </div>
-
             <div className="p-8 rounded-2xl bg-[#060B14] border border-[#1E293B]">
               <div className="text-4xl sm:text-5xl font-black text-emerald-400 mb-2 tabular-nums">100%</div>
               <div className="text-sm font-bold text-white mb-1">Missed Calls Answered</div>
               <p className="text-xs text-slate-400">Zero voicemail drop-offs during after-hours emergencies.</p>
             </div>
-
             <div className="p-8 rounded-2xl bg-[#060B14] border border-[#1E293B]">
               <div className="text-4xl sm:text-5xl font-black text-[#00D2FF] mb-2 tabular-nums">&lt;60s</div>
               <div className="text-sm font-bold text-white mb-1">Booking Link Delivery</div>
               <p className="text-xs text-slate-400">Instant scheduling link texted to callers upon hangup.</p>
             </div>
-
             <div className="p-8 rounded-2xl bg-[#060B14] border border-[#1E293B]">
               <div className="text-4xl sm:text-5xl font-black text-amber-400 mb-2 tabular-nums">$97</div>
               <div className="text-sm font-bold text-white mb-1">All-In Starter Entry</div>
@@ -248,7 +240,7 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* THE MATH: What Answering The Phone Actually Costs (Matching Reference Screenshot) */}
+      {/* THE MATH */}
       <section id="the-math" className="border-t border-[#1E293B] py-24 bg-[#060B14]">
         <div className="max-w-3xl mx-auto px-6">
           <div className="mb-12">
@@ -259,7 +251,6 @@ export default function LandingPage() {
           </div>
 
           <div className="space-y-6">
-            {/* Card 1 */}
             <div className="p-8 rounded-2xl bg-[#0E1726] border border-[#1E293B] shadow-lg">
               <h3 className="text-lg font-bold text-white mb-1">Full-time receptionist</h3>
               <div className="text-3xl sm:text-4xl font-black text-[#00D2FF] mb-5">$40,000+/yr</div>
@@ -270,7 +261,6 @@ export default function LandingPage() {
               </ul>
             </div>
 
-            {/* Card 2 */}
             <div className="p-8 rounded-2xl bg-[#0E1726] border border-[#1E293B] shadow-lg">
               <h3 className="text-lg font-bold text-white mb-1">Answering service</h3>
               <div className="text-3xl sm:text-4xl font-black text-[#00D2FF] mb-5">$300+/mo</div>
@@ -281,7 +271,6 @@ export default function LandingPage() {
               </ul>
             </div>
 
-            {/* Card 3: Pathu.Ai Grid Box with Book A Call */}
             <div 
               className="p-8 sm:p-10 rounded-2xl bg-[#0A1428] border-2 border-[#00D2FF] shadow-[0_0_40px_rgba(0,210,255,0.18)] relative overflow-hidden"
               style={{
@@ -313,7 +302,10 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* EchelonX Style Bouncing Chatbot Emoji in Bottom Right */}
+      {/* INJECTED: GEO Comparison Table & Detailed SEO FAQ */}
+      <ComparisonAndFaq />
+
+      {/* Chatbot */}
       <div className="fixed bottom-6 right-6 z-50">
         {!isChatOpen && (
           <button 
@@ -398,11 +390,9 @@ export default function LandingPage() {
         )}
       </div>
 
-      {/* Exact EchelonX Style 4-Column Footer Directory */}
+      {/* Footer */}
       <footer className="border-t border-[#1E293B] bg-[#0A1120] py-16">
         <div className="max-w-7xl mx-auto px-6 grid grid-cols-1 md:grid-cols-4 gap-10 mb-12">
-          
-          {/* Col 1: Brand */}
           <div className="space-y-4">
             <div className="flex items-center gap-3">
               <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-600 to-[#00D2FF] flex items-center justify-center font-black text-white text-lg">P</div>
@@ -412,8 +402,6 @@ export default function LandingPage() {
               AI-powered transformation for modern home service businesses across Plumbing, HVAC, Electrical, and Roofing sectors.
             </p>
           </div>
-
-          {/* Col 2: Plans & Services Directory */}
           <div className="space-y-3">
             <h4 className="text-sm font-bold text-white">Plans & Services</h4>
             <ul className="space-y-2.5 text-xs text-slate-400">
@@ -424,8 +412,6 @@ export default function LandingPage() {
               <li><a href="#proven-results" className="hover:text-[#00D2FF] transition-colors">Real Client Metrics & Stats</a></li>
             </ul>
           </div>
-
-          {/* Col 3: Company & Pages Directory */}
           <div className="space-y-3">
             <h4 className="text-sm font-bold text-white">Platform Directory</h4>
             <ul className="space-y-2.5 text-xs text-slate-400">
@@ -436,8 +422,6 @@ export default function LandingPage() {
               <li><a href="#the-math" className="hover:text-[#00D2FF] transition-colors">Cost Comparison Math</a></li>
             </ul>
           </div>
-
-          {/* Col 4: Contact & Call AI Agent Button (Matches EchelonX Footer) */}
           <div className="space-y-4">
             <h4 className="text-sm font-bold text-white">Contact</h4>
             <div className="space-y-2 text-xs text-slate-400">
@@ -451,9 +435,7 @@ export default function LandingPage() {
               <Bot className="w-4 h-4" /> Call AI Agent
             </a>
           </div>
-
         </div>
-
         <div className="max-w-7xl mx-auto px-6 pt-8 border-t border-[#1E293B] flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
           <p>© 2026 Pathu AI. All rights reserved.</p>
           <div className="flex items-center gap-6">
