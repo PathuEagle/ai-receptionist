@@ -28,6 +28,7 @@ const PRICING_TIERS = [
     price: 97,
     highlight: false,
     badge: 'FASTEST ROI • 1 JOB PAYS FOR A YEAR',
+    stripeLink: 'https://buy.stripe.com/28EaEY2KQ0Av2UcbViffy01',
     features: [
       'Instant Post-Job Google Review SMS Promoter',
       'Automated 6–12 Month Past Client Rebooking Texts',
@@ -49,6 +50,7 @@ const PRICING_TIERS = [
     price: 297,
     highlight: true,
     badge: 'MOST POPULAR • COMPLETE FRONT DESK',
+    stripeLink: 'https://buy.stripe.com/dRmaEY99e82X66o0cAffy02',
     features: [
       'Everything in Review & Rebook Bot Included',
       '24/7 Live AI Voice Receptionist (Natural Neural Voice)',
@@ -67,6 +69,7 @@ const PRICING_TIERS = [
     price: 497,
     highlight: false,
     badge: 'MULTI-LOCATION',
+    stripeLink: 'https://buy.stripe.com/bJe3cwclq0AveCUbViffy03',
     features: [
       'Everything in 24/7 AI Voice Receptionist',
       'Multi-Location Dispatch Dashboard',
@@ -120,32 +123,23 @@ export default function PricingPage() {
 
     setLoadingPlan(planId);
     try {
+      const tier = PRICING_TIERS.find(t => t.id === planId);
+      if (!tier) throw new Error("Invalid plan selected.");
+
       const { data: { user } } = await supabase.auth.getUser();
-      if (!user) {
-        setErrorMessage('You must be logged in to select a plan.');
-        setLoadingPlan(null);
-        return;
-      }
-
-      const res = await fetch('/api/stripe/checkout', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          planId,
-          userId: user.id,
-          customerEmail: user.email,
-        }),
-      });
-
-      const data = await res.json();
-      if (data.url) {
-        window.location.href = data.url;
+      
+      // If user is logged in, attach their ID to the Stripe link so the webhook can upgrade them
+      if (user) {
+        const checkoutUrl = new URL(tier.stripeLink);
+        checkoutUrl.searchParams.append('client_reference_id', user.id);
+        checkoutUrl.searchParams.append('prefilled_email', user.email || '');
+        window.location.href = checkoutUrl.toString();
       } else {
-        setErrorMessage(data.error || 'Failed to initialize payment gateway.');
+        // If they are not logged in, just send them to Stripe normally
+        window.location.href = tier.stripeLink;
       }
     } catch (err: any) {
       setErrorMessage('Error redirecting to Stripe: ' + err.message);
-    } finally {
       setLoadingPlan(null);
     }
   };
