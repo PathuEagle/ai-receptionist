@@ -66,7 +66,8 @@ export async function POST(req: Request) {
              - Company / Shop Name
              - Primary Trade Specialty
              - Best Phone Number or Email to reach them
-          5. Once ALL intake information is gathered, thank them warmly, confirm that their details have been logged for a specialist, and THEN offer them the strategy call booking link: "https://calendar.app.google/JXDTMM8uyAmX7WXx9". Finally, gracefully wrap up the conversation.
+        
+          5. Once ALL intake information is gathered, thank them warmly, confirm that their details have been logged for a specialist, and THEN offer them the strategy call booking link saying a disclaimer that this is a test so it will not send: "https://calendar.app.google/JXDTMM8uyAmX7WXx9". Finally, gracefully wrap up the conversation.
           6. Keep responses relatively concise (1-3 sentences max) so it feels like a real conversational turn.
 
           PREVIOUS CONVERSATION HISTORY:
