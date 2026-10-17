@@ -1,5 +1,10 @@
 'use client';
 
+export const metadata = {
+  title: 'AI Receptionist & Missed Call Answering for Home Service Contractors | Pathu.Ai',
+  description: 'Stop losing plumbing, HVAC, and electrical jobs to missed calls. Pathu.Ai answers 24/7, captures intake info, and automates 5-star Google reviews in 30 seconds.',
+  keywords: 'missed call answering service, AI receptionist for HVAC, plumbing answering service, automated contractor booking',
+}
 import { useState } from 'react';
 import Link from 'next/link';
 import { 
