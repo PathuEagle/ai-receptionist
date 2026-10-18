@@ -19,10 +19,10 @@ export async function POST(request) {
       process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
     );
 
-    // 1. Look up company settings for true multi-tenant branding
-    let companyName = "our service team";
+    // 1. Look up company settings
+    let companyName = "Pathu Plumbing"; // Changed default fallback to Pathu Plumbing
     let ownerPhone = null;
-    let bookingUrl = "https://cal.com";
+    let bookingUrl = "https://calendar.app.google/JXDTMM8uyAmX7WXx9";
 
     if (businessPhoneNumber) {
       try {
@@ -32,10 +32,11 @@ export async function POST(request) {
           .eq('phone_number', businessPhoneNumber)
           .single();
 
+        if (companyData && companyData.company_name) {
+          companyName = companyData.company_name;
+        }
         if (companyData) {
-          companyName = companyData.company_name || companyName;
           ownerPhone = companyData.owner_phone || null;
-          bookingUrl = companyData.booking_url || bookingUrl;
         }
       } catch (dbErr) {
         console.warn("Company lookup skipped:", dbErr?.message || dbErr);
@@ -48,7 +49,8 @@ export async function POST(request) {
 
       try {
         await telnyxClient.calls.actions.gatherUsingAI(callControlId, {
-          greeting: `Thank you for calling ${companyName}. This is Ruth. Go ahead and describe the service or repair you need help with today.`,
+          // Warm opening greeting matching your prompt
+          greeting: `Hi, this is Ruth with ${companyName}. What can we do for you today?`,
           voice: 'AWS.Polly.Ruth-Neural',
           user_response_timeout_ms: 8000,
           gather_ended_speech: `Got it, thank you. I've noted down your details and will have our dispatch team review this right away.`,
@@ -73,7 +75,7 @@ export async function POST(request) {
       }
     }
 
-    // 3. User finishes speaking -> Natural gemini-3.1-flash-lite conversational response
+    // 3. User finishes speaking -> Natural conversational response
     if (eventType === 'call.ai_gather.ended' || eventType === 'call.gather.ended') {
       const transcript = event.payload?.result?.service_issue || 
                          event.payload?.speech?.transcription || 
@@ -83,13 +85,16 @@ export async function POST(request) {
 
       if (transcript) {
         try {
-          const humanPrompt = `You are Ruth, a warm, professional, and empathetic phone receptionist for ${companyName}.
+          // INJECTED YOUR EXACT PLUMBING INTAKE PROMPT HERE
+          const humanPrompt = `You are Ruth, the warm, professional, and empathetic virtual receptionist for ${companyName}. 
 The caller just said: "${transcript}".
 
-Guidelines:
-- Reply in 1 or 2 short, natural sentences.
-- Speak conversationally (e.g., "I can definitely help with that...", "Got it, let me make sure our team gets right on that...").
-- Acknowledge their issue directly, reassure them that dispatch has been notified, and let them know you are texting them our online scheduling link.`;
+CONVERSATION RULES & INTAKE FLOW:
+1. EMPATHY & TRANSITION: React like a real human being to their issue (e.g., "Oh no, I'm so sorry you're dealing with that"). Then, let them know you need to ask a "couple of questions" to send the right technician.
+2. DIAGNOSE THE ISSUE: Ask targeted follow-up questions based on their complaint (e.g., if a bathroom leak, is it a clogged drain, sink, or toilet?). Ask ONE diagnostic question at a time.
+3. COLLECT INTAKE INFO: Once the issue is understood, collect their Name, Address, and Phone Number (ONE at a time).
+4. WRAP UP: If all info is gathered, thank them warmly, confirm dispatch has their details, and let them they will recieve a booking link to lock in a time.
+5. CONCISENESS: Keep responses to 1-3 short sentences. Sound like a real phone conversation.`;
 
           const geminiResponse = await ai.models.generateContent({
             model: 'gemini-3.1-flash-lite',
@@ -114,7 +119,7 @@ Guidelines:
       }
     }
 
-    // 4. Call ended -> Extract triage data using gemini-3.1-flash-lite and dispatch real client SMS
+    // 4. Call ended -> Extract triage data and dispatch real client SMS
     if (eventType === 'call.hangup' || eventType === 'call.ended') {
       const customerPhoneNumber = event.payload?.from;
       const transcript = event.payload?.result?.service_issue || 
@@ -146,7 +151,7 @@ Guidelines:
           console.warn("Using default call data fallback:", e?.message || e);
         }
 
-        // Insert into Supabase call_logs
+        // Insert into Supabase
         try {
           await supabase.from('call_logs').insert([
             {
@@ -163,7 +168,7 @@ Guidelines:
           console.error("Supabase write failed:", dbErr?.message || dbErr);
         }
 
-        // Send a clean, professional customer text message with their booking link
+        // SMS Text Message
         const customerSmsText = `Thanks for calling ${companyName}! We received your request regarding: "${callData.content_summary}". 
 
 You can pick a convenient appointment time directly on our calendar here: ${bookingUrl}`;
@@ -178,7 +183,7 @@ You can pick a convenient appointment time directly on our calendar here: ${book
           console.error("Telnyx Customer SMS error:", smsErr?.message || smsErr);
         }
 
-        // Owner alert SMS for high priority or emergency calls
+        // Owner alert SMS
         if ((callData.triage_priority === 'Emergency' || callData.triage_priority === 'High') && ownerPhone) {
           try {
             await telnyxClient.messages.create({
